@@ -1,0 +1,145 @@
+.merch fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+.merch input[type="checkbox"] {
+    width: auto;
+    accent-color: #876031;
+}
+.merch .merch-card {
+    transition: box-shadow 0.15s ease;
+    text-decoration: none;
+}
+.merch .merch-card:hover {
+    box-shadow: 0 10px 28px #20273c18;
+}
+.merch .merch-cover,
+.merch .merch-empty {
+    width: 100%;
+    height: 240px;
+    object-fit: contain;
+    padding: 14px;
+    background: radial-gradient(ellipse at top, #99755b, #30261f 55%, #12100e);
+    color: var(--paper);
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+}
+.merch .merch-small {
+    height: 72px;
+    width: 72px;
+    object-fit: contain;
+    background: radial-gradient(ellipse at top, #896c51, #231e18);
+    border-radius: 8px;
+}
+.merch .merch-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+.merch .merch-attr {
+    text-transform: capitalize;
+}
+.merch .merch-size {
+    background: #f6f4ef;
+    padding: 14px;
+    border-radius: 10px;
+}
+.merch .merch-upload {
+    display: grid;
+    place-items: center;
+    padding: 24px 14px;
+    gap: 12px;
+    text-align: center;
+    border: 1px dashed #a47737;
+    border-radius: 10px;
+    cursor: pointer;
+}
+.merch .merch-studio {
+    display: grid;
+    place-items: center;
+    min-height: 360px;
+    background-size: cover;
+    background-position: 55% center;
+    border-radius: 12px;
+}
+.merch .merch-studio img {
+    width: 100%;
+    height: 340px;
+    object-fit: contain;
+}
+.merch .merch-search {
+    max-width: 500px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.merch .merch-search input {
+    flex: 1;
+}
+.merch .merch-alert {
+    color: #9a4317;
+    background: #fff1dc;
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+.merch .merch-action {
+    position: sticky;
+    top: 85px;
+}
+.merch .merch-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(245px, 315px);
+    gap: 18px;
+    align-items: start;
+}
+.merch .merch-split > * {
+    min-width: 0;
+}
+.merch .merch-current {
+    background: #f7f1e5;
+}
+.merch table td {
+    vertical-align: middle;
+}
+@media (max-width: 950px) {
+    .merch .merch-split,
+    .merch .merch-editor {
+        display: flex;
+        flex-direction: column;
+    }
+    .merch .merch-split > *,
+    .merch .merch-editor > * {
+        width: 100%;
+    }
+    .merch .merch-action {
+        position: static;
+        order: -1;
+    }
+}
+.merch .merch-search {
+    flex-direction: row;
+    width: min(100%, 420px);
+}
+.merch [hidden] {
+    display: none;
+}
+.merch .merch-action {
+    max-height: calc(100svh - 100px);
+    overflow-y: auto;
+}
+.merch .merch-action h2 {
+    font-size: 1.2rem;
+}
+.merch .merch-size .row {
+    align-items: center;
+}
+@media (max-width: 950px) {
+    .merch .merch-action {
+        max-height: none;
+        overflow-y: visible;
+    }
+}

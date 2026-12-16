@@ -1,0 +1,126 @@
+.wm-form,
+.wm-form label,
+.wm-form input,
+.wm-form textarea,
+.wm-form select,
+.wm-fold,
+.wm-inner {
+    min-width: 0;
+    max-width: 100%;
+}
+.wm-form .wm-check {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.93rem;
+    font-weight: 500;
+}
+.wm-check input[type="checkbox"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex-shrink: 0;
+    accent-color: #a47737;
+}
+.wm-fold > summary {
+    cursor: pointer;
+    font-size: 1.12rem;
+    font-weight: 600;
+}
+.wm-fold > summary span {
+    font-weight: 400;
+    font-size: 0.88rem;
+    padding-left: 1rem;
+}
+.wm-inner {
+    margin-top: 1.25rem;
+}
+.wm-strip {
+    background: var(--ink);
+    color: white;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+    border-radius: 15px;
+    padding: 1.5rem;
+    gap: 1.5rem;
+}
+.wm-strip p {
+    margin: 0;
+    color: #ded6c6;
+    font-size: 0.84rem;
+}
+.wm-strip strong {
+    font-size: 1.15rem;
+    font-weight: 500;
+    display: block;
+    margin-top: 0.35rem;
+}
+.wm-board h3,
+.wm-board p {
+    margin: 0;
+}
+.wm-board a:not(.btn) {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.wm-board .wm-piece {
+    border-left: 3px solid #a47737;
+    padding: 1rem 1.2rem;
+    background: var(--paper);
+    overflow-wrap: anywhere;
+}
+.wm-board .wm-set {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+    gap: 12px;
+}
+.wm-board .wm-entry {
+    border-top: 1px solid #d7d6d2;
+    padding: 0.9rem 0;
+    overflow-wrap: anywhere;
+}
+.wm-board .wm-dim {
+    display: inline-block;
+    padding: 0.3rem 0.65rem 0.3rem 0;
+    font-size: 0.9rem;
+}
+.wm-board .wm-entry small {
+    color: #6c6c70;
+}
+@media print {
+    .wm-board .wm-noprint,
+    .wm-board .wm-form,
+    .wm-board .btn,
+    .wm-board button {
+        display: none !important;
+    }
+    .wm-board .wm-print {
+        display: block !important;
+    }
+    .wm-board .wm-strip,
+    .wm-board .wm-strip p {
+        color: black;
+        background: white;
+    }
+    .wm-board .wm-piece {
+        break-inside: avoid;
+    }
+}
+
+.wm-print {
+    display: none;
+}
+@media print {
+    .wm-ticket > .wm-print ~ * {
+        display: none !important;
+    }
+    .wm-ticket > .wm-print {
+        display: block !important;
+    }
+    .wm-print h2,
+    .wm-print h3 {
+        font-size: 1.2rem;
+    }
+    .wm-print p {
+        padding: 0.3rem 0;
+    }
+}

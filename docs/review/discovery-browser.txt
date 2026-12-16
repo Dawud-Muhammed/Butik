@@ -1,0 +1,32 @@
+
+> test:discovery
+> node tests/browser/discovery.mjs
+
+/ The signature collection · Butik { cls: 0.0008920678032769098, lcp_ms: 456 }
+/collection The collection · Butik { cls: 0.0009736552856214785, lcp_ms: 352 }
+/collection/suits Suits · Butik { cls: 0.0011548903775566298, lcp_ms: 468 }
+/collection/shoes Shoes · Butik { cls: 0.0011609237051018561, lcp_ms: 580 }
+/visit Visit our branches · Butik { cls: 0.0012307384702026241, lcp_ms: 560 }
+/guides Shopping guides · Butik { cls: 0.0011201127482190773, lcp_ms: 212 }
+/guides/compare Compare pieces · Butik { cls: 0.0010273394822610362, lcp_ms: 204 }
+/piece/suit-black Midnight Suit · Butik { cls: 0.0011986320022595214, lcp_ms: 540 }
+/piece/suit-white Imperial Suit · Butik { cls: 0.028635810783473544, lcp_ms: 268 }
+/piece/suit-blue Royal Suit · Butik { cls: 0.001180532019623842, lcp_ms: 220 }
+/piece/shoe-black Classic Oxford · Butik { cls: 0.0038056766930500674, lcp_ms: 204 }
+/piece/shoe-white Pearl Oxford · Butik { cls: 0.00510793415553248, lcp_ms: 280 }
+/piece/shoe-gold Gold-bit Loafer · Butik { cls: 0.0038191507796090465, lcp_ms: 1224 }
+/branches/1-bahir-dar Bahir Dar · Butik { cls: 0.0009374020017347043, lcp_ms: 460 }
+/branches/2-addis-ababa Addis Ababa · Butik { cls: 0.026672549847191095, lcp_ms: 772 }
+/services/tailoring Made-to-measure tailoring · Butik { cls: 0.0010758492985016002, lcp_ms: 172 }
+/services/measurements Measurement visits · Butik { cls: 0.06682055161486743, lcp_ms: 480 }
+/guides/sizing Finding your size · Butik { cls: 0.01899361072907686, lcp_ms: 844 }
+/guides/fabrics Choosing fabric · Butik { cls: 0.0010241054945116653, lcp_ms: 188 }
+/guides/care Caring for your wardrobe · Butik { cls: 0.0014248856097475466, lcp_ms: 116 }
+/guides/ordering Ordering ready-made pieces · Butik { cls: 0.059190612529293286, lcp_ms: 240 }
+/policies/deposits Tailoring deposits · Butik { cls: 0.0010325138626600297, lcp_ms: 100 }
+/services/alterations Alterations and fittings · Butik { cls: 0.022500637258692096, lcp_ms: 140 }
+/policies/returns Returns and exchanges · Butik { cls: 0.0014150141855413668, lcp_ms: 324 }
+/policies/pickup Collection from a branch · Butik { cls: 0.001423366929100442, lcp_ms: 240 }
+/policies/delivery Delivery options · Butik { cls: 0.0013785658500108564, lcp_ms: 152 }
+/guides/questions Frequently asked questions · Butik { cls: 0.02374635539142001, lcp_ms: 136 }
+/desk/discovery SEO & discovery { cls: 0.0038247575582309474, lcp_ms: 348 }

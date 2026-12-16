@@ -1,0 +1,204 @@
+.business-editor .setting-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+.setting-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+    gap: 1rem;
+}
+.setting-control {
+    display: flex;
+    flex-direction: column;
+    gap: 0.36rem;
+}
+.setting-control.full {
+    grid-column: 1/-1;
+}
+.setting-control .check {
+    min-height: var(--control);
+    padding-block: 4px;
+}
+.setting-control img {
+    object-fit: contain;
+    border-radius: 6px;
+    background: #faf7f2;
+}
+.setting-control input[type="file"] {
+    flex: 1 1 180px;
+}
+.setting-origin {
+    font-size: 0.88rem;
+    color: var(--muted);
+    gap: 0.25rem;
+}
+.setting-origin .linky {
+    font-weight: 600;
+}
+.setting-preview .row {
+    gap: 0.25rem;
+}
+.setting-preview .icn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper);
+}
+.setting-preview .preview-surface {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    max-width: 100%;
+    padding: 1.5rem;
+    border: 1px solid var(--line);
+    margin: auto;
+    width: 100%;
+    background-position: center;
+    background-size: cover;
+    white-space: pre-line;
+}
+.setting-preview .preview-surface.mobile {
+    width: 236px;
+    min-height: 360px;
+    text-align: center;
+    align-items: center;
+    justify-content: center;
+}
+.preview-surface b {
+    width: max-content;
+    max-width: 100%;
+    padding: 0.65rem 1.1rem;
+    border-radius: 22px;
+    font-size: 0.88rem;
+}
+.preview-surface strong {
+    font-size: 1.2rem;
+}
+.preview-surface > .row {
+    letter-spacing: 0.15em;
+    font-size: 1.4rem;
+    text-transform: uppercase;
+    gap: 0.7rem;
+}
+.preview-title {
+    font-size: clamp(1.95rem, 3vw, 2.6rem);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+}
+.setting-search-result {
+    background: #f8f7f5;
+    border: 1px solid var(--line);
+    border-radius: var(--curve);
+    padding: 1rem;
+}
+.setting-search-result h3 {
+    color: #284b83;
+    padding-block: 0.4rem;
+}
+.business-editor .field-error {
+    color: #993522;
+}
+.business-editor .preset-list {
+    margin-top: 0.6rem;
+}
+.business-editor .setting-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+.business-editor .setting-nav button,
+.business-editor .setting-nav a {
+    font-size: 0.88rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: white;
+    font-weight: 520;
+}
+.business-editor .setting-nav [aria-pressed="true"],
+.business-editor .setting-nav [aria-current="step"] {
+    color: var(--paper);
+    background: var(--ink);
+    border-color: var(--ink);
+}
+.business-editor .change-list {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+.business-editor .change-list li {
+    padding: 0.6rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.92rem;
+}
+.business-editor .change-list li span {
+    display: block;
+    white-space: pre-wrap;
+}
+.business-editor .change-list li del {
+    color: var(--muted);
+}
+.business-editor > .page-head .btn {
+    max-width: 100%;
+}
+.business-editor details > summary {
+    padding-block: 0.55rem;
+}
+.business-editor .version {
+    border-top: 1px solid var(--line);
+    padding-top: 0.7rem;
+}
+.business-editor .version summary small {
+    display: block;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 0.3rem;
+}
+.business-editor .settings-tools {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.business-editor .settings-tools > label {
+    flex: 1 1 220px;
+}
+.business-editor .settings-tools .row {
+    flex: 1 1 240px;
+}
+.business-editor .save-panel {
+    border-top: 3px solid var(--champagne);
+}
+.business-editor .preview-column {
+    position: sticky;
+    top: 1rem;
+}
+@media (max-width: 1080px) {
+    .business-editor .setting-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .business-editor .preview-column {
+        position: static;
+    }
+}
+.workspace.setup-only {
+    display: block;
+}
+.setup-only .setting-nav button[aria-current="step"] {
+    opacity: 1;
+}
+.preview-products img {
+    height: 146px;
+    object-fit: contain;
+    background: var(--ink);
+    width: 100%;
+    border-radius: 8px;
+}
+.preview-products figcaption {
+    text-align: center;
+    font-size: 0.86rem;
+    margin-top: 0.25rem;
+}

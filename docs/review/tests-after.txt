@@ -1,0 +1,132 @@
+
+   PASS  Tests\Feature\BookingTest
+  ✓ demo visit is seeded once and appears only in its branch follow up…  5.28s  
+  ✓ requests are idempotent and staff check in requires confirmation an… 0.31s  
+  ✓ self service moves respect event dates ownership and stale versions  0.16s  
+  ✓ closures and overlapping bookings cannot displace existing visits    0.20s  
+  ✓ no show requires grace period and follow up then a walk in can use…  0.27s  
+  ✓ assigned tailor can book only their own job and not duplicate or ex… 0.22s  
+  ✓ only current future confirmations can deliver queued reminders       0.21s  
+  ✓ late arrival after the end requires follow up or a new visit         0.32s  
+  ✓ staff absence and suspension preserve the original until reassigned  0.23s  
+  ✓ customer branch change requires reconfirmation and retains original… 0.30s  
+  ✓ schedule changes require a new agreement and keep the old history    0.20s  
+
+   PASS  Tests\Feature\BoutiqueTest
+  ✓ catalogue availability is public but costs and hidden items are not  0.25s  
+  ✓ drafts are private restorable and receipt branding is frozen         0.38s  
+  ✓ switching branches in another tab blocks stale actions               0.24s  
+
+   PASS  Tests\Feature\CommerceTest
+  ✓ transfer is private reviewed and credited exactly once and pickup c… 0.64s  
+  ✓ expiry releases unpaid quote but preserves pending transfer          0.43s  
+  ✓ counter cash and quarantined return then refund do not duplicate     0.53s  
+  ✓ workshop deposit and balance while ready                             0.56s  
+  ✓ interrupted transfer pauses expiry until report is resolved and oth… 0.48s  
+  ✓ stale price and insufficient stock roll back and walk in tracking i… 0.33s  
+  ✓ checkout redirects back to original lines and branch after sign in   0.28s  
+  ✓ published payment window applies to acceptance quote counter and co… 0.40s  
+  ✓ wishlist survives sign in and is private and removable               0.25s  
+  ✓ bag rechecks price branch stock and publication before adding        0.23s  
+  ✓ corrected partial payment excess reconciliation and frozen private…  0.46s  
+  ✓ equal price exchange reverses one unit and blocks double credit      0.36s  
+  ✓ ticket can reference a separate paid purchase without rebilling      0.35s  
+  ✓ delivery areas are scoped validated priced and preserved on documen… 0.28s  
+  ✓ disabled exchange policy is frozen but regular returns remain avail… 0.30s  
+
+   PASS  Tests\Feature\ConcurrencyTest
+  ✓ real requests compete for the last unit and last visit              17.95s  
+  ✓ waiting money writes reread published currency and retired destina… 12.01s  
+
+   PASS  Tests\Feature\DemoJobsTest
+  ✓ demo jobs are idempotent and financially balanced                    6.12s  
+
+   PASS  Tests\Feature\DeskOverviewTest
+  ✓ demo staff only get links their role can follow                      2.87s  
+  ✓ measurer and tailor cards only count jobs assigned to them in the a… 0.38s  
+  ✓ customer directory contact is limited to linked accounts at the bra… 0.48s  
+
+   PASS  Tests\Feature\DiscoveryTest
+  ✓ product html and structured offers follow the current catalogue      0.78s  
+  ✓ private pages and local installations are never indexed              0.79s  
+  ✓ editorial drafts are separate safe and version checked               0.71s  
+  ✓ branch profiles and public guides share current shop facts           0.36s  
+  ✓ slug aliases point directly to the latest listing or explicit repla… 0.68s  
+  ✓ search preferences are independent and sitemap excludes private pag… 0.53s  
+  ✓ reporting is aggregate only and protected even for editors           0.69s  
+  ✓ health review flags incomplete catalogue and duplicate search text   0.31s  
+  ✓ safe error pages and favicon do not depend on debug mode or a fixed… 0.28s  
+
+   PASS  Tests\Feature\IdentityTest
+  ✓ seeding respects changed grants and keeps owner access               0.26s  
+  ✓ customer registration never grants staff access                      0.19s  
+  ✓ staff otp and password reset are single use                          0.41s  
+  ✓ invitation single use branch access and suspension                   0.19s  
+  ✓ expired invitation does not create staff account                     0.18s  
+  ✓ manager cannot assign self or grant unheld rights                    0.26s  
+  ✓ protected role cannot be rewritten and custom roles are editable     0.25s  
+  ✓ branch creation and safe closure                                     0.19s  
+  ✓ customer inbox cannot view or mark other accounts notices            0.17s  
+  ✓ invited email is reserved until cancelled or expired                 0.20s  
+  ✓ otp expires after five minutes                                       0.16s  
+  ✓ reactivation does not revive a suspended managers reset or invitati… 0.67s  
+
+   PASS  Tests\Feature\IntegrityTest
+  ✓ postgres enforces history balances ownership and last admin even fo… 0.72s  
+  ✓ admin grants include future permissions without restoring revoked c… 0.15s  
+  ✓ resend revokes the first token and renews the 24 hour window once    0.28s  
+  ✓ assignment notices are reauthorized when a job moves or access is r… 0.23s  
+  ✓ role combinations never cross branches and a stale inertia write is… 0.16s  
+  ✓ branch hours surface affected visits then allow the edit after resc… 0.26s  
+  ✓ branch local report boundaries and historical currencies remain dis… 0.20s  
+  ✓ order alerts require access to the order both at dispatch and deliv… 0.10s  
+
+   PASS  Tests\Feature\RegionalTest
+  ✓ phone presets support local and international numbers                0.02s  
+  ✓ registration retains unicode and display phone in an english sessio… 0.10s  
+  ✓ normalized phone search keeps existing access scope                  0.09s  
+  ✓ ambiguous and nonexistent times are hidden and rejected              0.02s  
+  ✓ receipt money is exact for zero two and three places                 0.02s  
+
+   PASS  Tests\Feature\ReportsTest
+  ✓ every report and export runs as owner with real scope and date filt… 0.75s  
+  ✓ only authorized locations are available and export grants stand alo… 0.29s  
+  ✓ sales use local completion and payments use verification without do… 0.15s  
+  ✓ inventory uses actual size and branch and never leaks restricted co… 0.17s  
+  ✓ audit redacts private payloads in ui and download and includes glob… 0.26s  
+  ✓ workshop revisions keep original promise and use local ready day     0.16s  
+  ✓ pagination does not limit filtered totals or the download            0.16s  
+
+   PASS  Tests\Feature\SettingsTest
+  ✓ setup is private resumes and requires new owner credentials and ser… 0.39s  
+  ✓ draft media is private concurrent edit is rejected and history cann… 0.18s  
+  ✓ branch overrides inherit reset and reject wrong branch and central…  0.15s  
+  ✓ currency cutover requires replacement prices rechecks stock and pre… 0.44s  
+  ✓ accessible colors protected values and regional presets              0.41s  
+  ✓ outstanding transfers and unreconciled excess block cutover          0.22s  
+  ✓ holidays identify conflicting bookings before publication            0.21s  
+  ✓ a business editor needs separate financial publish and restore gran… 0.27s  
+  ✓ payment destinations require matching branch revision and original…  0.32s  
+  ✓ cash never enters a shift in another currency                        0.26s  
+
+   PASS  Tests\Feature\StockTest
+  ✓ last unit goes to one order and handoff is idempotent                0.25s  
+  ✓ partial branch transfer moves only accepted stock and tracks recove… 0.47s  
+  ✓ duplicate receipt and stale count do not adjust stock                0.24s  
+  ✓ stockkeeper cannot approve or publish and customers cannot read led… 0.18s  
+  ✓ draft needs photograph to publish and archiving preserves sizes      0.82s  
+  ✓ receiving damaged stock never makes it sellable                      0.31s  
+  ✓ showroom cannot link wrong categories and can disable a pair         0.27s  
+
+   PASS  Tests\Feature\TailoringTest
+  ✓ cutting requires a verified deposit and quality corrections return…  1.51s  
+  ✓ assignment and revisions protect wearer data                         0.65s  
+  ✓ holds expire without consumption and capacity cannot be overbooked   0.32s  
+  ✓ visit link and return of entrusted material before cancellation      0.27s  
+  ✓ combining stock and measurement duties does not unlock other ticket… 0.28s  
+  ✓ repeating a completed ticket requires each reading to be rechecked   0.29s  
+  ✓ published fitting plan is frozen with quote and enforced per piece   1.60s  
+
+  Tests:    100 passed (1610 assertions)
+  Duration: 77.61s
+

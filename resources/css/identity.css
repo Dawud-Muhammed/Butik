@@ -1,0 +1,162 @@
+.identity-shell {
+    display: grid;
+    grid-template-columns: minmax(255px, 42%) 1fr;
+    max-width: 980px;
+    min-height: 560px;
+    margin: 4.5rem auto;
+    background: white;
+    box-shadow: 0 18px 55px #0f19241a;
+    overflow: hidden;
+    border-radius: 14px;
+}
+.identity-portrait {
+    background: #181617 none center/cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    isolation: isolate;
+}
+.identity-portrait img {
+    position: absolute;
+    height: 92%;
+    max-width: 92%;
+    object-fit: contain;
+    bottom: 3%;
+    z-index: 1;
+}
+.identity-portrait:after {
+    content: "";
+    position: absolute;
+    bottom: 4%;
+    width: 43%;
+    left: 20%;
+    height: 11px;
+    background: #0009;
+    filter: blur(7px);
+    border-radius: 50%;
+}
+.identity-box {
+    padding: clamp(28px, 4vw, 65px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+}
+.identity-box h1 {
+    font-size: clamp(2rem, 4.5vw, 3.25rem);
+    line-height: 1.06;
+    margin: 0;
+}
+.identity-box p {
+    margin: 0;
+}
+.identity-box a,
+.identity-link {
+    font-weight: 600;
+    color: #75531e;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    font-size: 14px;
+}
+.identity-note {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #62636b;
+}
+.identity-form .identity-check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: transparent;
+    cursor: pointer;
+    font-weight: 450;
+}
+.identity-form .identity-check input {
+    accent-color: var(--ink);
+    width: 17px;
+    min-width: 17px;
+    height: 17px;
+    min-height: 17px;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
+}
+.identity-form .identity-action {
+    background: none;
+    border: none;
+    padding: 4px 0;
+    color: #735222;
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.identity-form fieldset {
+    min-width: 0;
+    padding: 1rem;
+    margin: 0;
+    border: 1px solid #e5e1d8;
+    border-radius: 9px;
+}
+.identity-form legend {
+    padding: 0 5px;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+.identity-form .identity-stats {
+    border-radius: 7px;
+    background: #f4f2ed;
+    padding: 14px;
+    color: var(--ink);
+    line-height: 1.7;
+    font-size: 0.875rem;
+}
+.identity-form .identity-grants {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    gap: 0.9rem;
+}
+.identity-form .identity-grants label {
+    line-height: 1.3;
+    font-size: 0.9rem;
+}
+.identity-form .identity-head {
+    margin-bottom: 1rem;
+}
+.identity-form .identity-groups {
+    max-height: 450px;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+.identity-form .identity-checks {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.identity-form .identity-checks label {
+    margin: 0;
+}
+.identity-form .identity-fields {
+    max-width: 680px;
+    margin: 1.6rem auto;
+}
+.identity-form .identity-link {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    padding: 6px 0;
+}
+@media (max-width: 700px) {
+    .identity-shell {
+        grid-template-columns: 1fr;
+        margin: 1.5rem auto;
+        min-height: 0;
+    }
+    .identity-portrait {
+        display: none;
+    }
+    .identity-box {
+        padding: 28px 22px;
+    }
+}

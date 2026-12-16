@@ -1,0 +1,4 @@
+60 tables, 123 validated foreign keys, 15 enabled user triggers.
+Full migration rollback passed.
+60 tables, 123 validated foreign keys, 15 enabled user triggers.
+Recovery passed. All public table contents and stored files match.

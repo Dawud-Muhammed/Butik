@@ -1,0 +1,91 @@
+BEGIN
+INSERT 0 10000
+INSERT 0 10000
+INSERT 0 10000
+INSERT 0 10000
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+                                                                                       QUERY PLAN
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=87.17..87.18 rows=1 width=32) (actual time=0.027..0.028 rows=1.00 loops=1)
+   Buffers: shared hit=7
+   ->  Index Scan using orders_branch_id_completed_at_idx on orders  (cost=0.29..87.05 rows=48 width=8) (actual time=0.013..0.022 rows=48.00 loops=1)
+         Index Cond: ((branch_id = 15) AND (completed_at >= '2026-12-29 00:00:00'::timestamp without time zone) AND (completed_at < '2026-12-30 00:00:00'::timestamp without time zone))
+         Filter: ((status)::text = 'completed'::text)
+         Index Searches: 1
+         Buffers: shared hit=7
+ Planning:
+   Buffers: shared hit=93
+ Planning Time: 0.308 ms
+ Execution Time: 0.090 ms
+(11 rows)
+
+                                                           QUERY PLAN
+---------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using orders_pending_expiry on orders  (cost=0.12..8.14 rows=1 width=8) (actual time=0.002..0.002 rows=0.00 loops=1)
+   Index Cond: (expires_at <= '2026-12-29 00:00:00'::timestamp without time zone)
+   Index Searches: 1
+   Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=14
+ Planning Time: 0.142 ms
+ Execution Time: 0.029 ms
+(8 rows)
+
+                                                                                      QUERY PLAN
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=83.11..83.12 rows=1 width=32) (actual time=0.054..0.055 rows=1.00 loops=1)
+   Buffers: shared hit=15
+   ->  Index Scan using payments_branch_id_verified_at_idx on payments  (cost=0.29..82.98 rows=48 width=8) (actual time=0.016..0.044 rows=48.00 loops=1)
+         Index Cond: ((branch_id = 15) AND (verified_at >= '2026-12-29 00:00:00'::timestamp without time zone) AND (verified_at < '2026-12-30 00:00:00'::timestamp without time zone))
+         Filter: ((status)::text = 'verified'::text)
+         Index Searches: 1
+         Buffers: shared hit=15
+ Planning:
+   Buffers: shared hit=80
+ Planning Time: 0.333 ms
+ Execution Time: 0.085 ms
+(11 rows)
+
+                                                                                 QUERY PLAN
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using appointments_branch_id_starts_at_idx on appointments  (cost=0.29..42.01 rows=21 width=690) (actual time=0.005..0.007 rows=20.00 loops=1)
+   Index Cond: ((branch_id = 15) AND (starts_at >= '2026-12-29 00:00:00'::timestamp without time zone) AND (starts_at < '2026-12-30 00:00:00'::timestamp without time zone))
+   Index Searches: 1
+   Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=131
+ Planning Time: 0.183 ms
+ Execution Time: 0.013 ms
+(8 rows)
+
+                                                                QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using appointment_staff_slot on appointments  (cost=0.12..11.68 rows=1 width=16) (actual time=0.002..0.002 rows=0.00 loops=1)
+   Index Cond: ((staff_id = 79) AND (starts_at < '2026-12-30 00:00:00'::timestamp without time zone))
+   Filter: (ends_at > '2026-12-29 00:00:00'::timestamp without time zone)
+   Index Searches: 1
+   Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=9
+ Planning Time: 0.084 ms
+ Execution Time: 0.005 ms
+(9 rows)
+
+                                                                                     QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..31.78 rows=20 width=599) (actual time=0.010..0.014 rows=20.00 loops=1)
+   Buffers: shared hit=3
+   ->  Index Scan Backward using audit_entries_branch_id_created_at_idx on audit_entries  (cost=0.29..75.86 rows=48 width=599) (actual time=0.009..0.011 rows=20.00 loops=1)
+         Index Cond: ((branch_id = 15) AND (created_at >= '2026-12-29 00:00:00'::timestamp without time zone) AND (created_at < '2026-12-30 00:00:00'::timestamp without time zone))
+         Index Searches: 1
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=66
+ Planning Time: 0.188 ms
+ Execution Time: 0.022 ms
+(10 rows)
+
+ROLLBACK

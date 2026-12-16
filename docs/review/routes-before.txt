@@ -1,0 +1,95 @@
+
+  GET|HEAD  / ................................ home › BoutiqueController@store
+  GET|HEAD  account .............................. WorkspaceController@account
+  GET|HEAD  bag ..................................... BoutiqueController@store
+  GET|HEAD  book ....................................... VisitController@index
+  POST      book ...................................... VisitController@create
+  POST      book/{id}/action .......................... VisitController@change
+  GET|HEAD  checkout ................................ SalesController@checkout
+  POST      checkout .................................. SalesController@create
+  GET|HEAD  collection .............................. BoutiqueController@store
+  GET|HEAD  desk ................................ WorkspaceController@overview
+  GET|HEAD  desk/appointments .......................... VisitController@index
+  POST      desk/appointments ......................... VisitController@create
+  POST      desk/appointments/block .................... VisitController@block
+  POST      desk/appointments/block/{id} ............. VisitController@unblock
+  POST      desk/appointments/{id}/action ............. VisitController@change
+  GET|HEAD  desk/audit ................... desk.audit › ReportController@audit
+  GET|HEAD  desk/audit.csv ........... desk.audit.csv › ReportController@audit
+  GET|HEAD  desk/branches .................. AdministrationController@branches
+  POST      desk/branches ................ AdministrationController@saveBranch
+  GET|HEAD  desk/counter ............................ SalesController@checkout
+  POST      desk/counter .............................. SalesController@create
+  GET|HEAD  desk/customers ..................... WorkspaceController@customers
+  POST      desk/customers/{id}/contact .......... WorkspaceController@contact
+  GET|HEAD  desk/materials ......................... MaterialsController@index
+  POST      desk/materials ....................... MaterialsController@receive
+  GET|HEAD  desk/orders ................................ SalesController@index
+  GET|HEAD  desk/orders/{order} ......................... SalesController@show
+  POST      desk/orders/{order}/{action} .............. SalesController@action
+  GET|HEAD  desk/orders/{order}/{kind}/{entry} ...... SalesController@evidence
+  GET|HEAD  desk/payments ..................... PaymentDeskController@accounts
+  POST      desk/payments ......................... PaymentDeskController@save
+  GET|HEAD  desk/products ............................ CatalogController@index
+  POST      desk/products/look ........................ CatalogController@look
+  POST      desk/products/save ........................ CatalogController@save
+  POST      desk/products/term ........................ CatalogController@term
+  POST      desk/products/{product}/media ............ CatalogController@media
+  POST      desk/products/{product}/state ............ CatalogController@state
+  GET|HEAD  desk/reports ............. desk.reports › ReportController@reports
+  GET|HEAD  desk/reports.csv ..... desk.reports.csv › ReportController@reports
+  GET|HEAD  desk/roles ........................ AdministrationController@roles
+  POST      desk/roles ..................... AdministrationController@saveRole
+  POST      desk/roles/{id}/archive ......... AdministrationController@archive
+  GET|HEAD  desk/settings .............................. BrandController@index
+  POST      desk/settings ............................... BrandController@save
+  POST      desk/settings/{id}/publish ............... BrandController@publish
+  GET|HEAD  desk/shifts ......................... PaymentDeskController@shifts
+  POST      desk/shifts .......................... PaymentDeskController@shift
+  GET|HEAD  desk/stock ................................. StockController@index
+  POST      desk/stock ................................ StockController@mutate
+  POST      desk/switch ..................... WorkspaceController@selectBranch
+  GET|HEAD  desk/tailoring ......................... TailoringController@index
+  POST      desk/tailoring ......................... TailoringController@store
+  POST      desk/tailoring/capacity ............. TailoringController@capacity
+  POST      desk/tailoring/settings ............. TailoringController@settings
+  GET|HEAD  desk/tailoring/{id} ..................... TailoringController@show
+  POST      desk/tailoring/{id}/{action} .......... TailoringController@modify
+  GET|HEAD  desk/team ................................... TeamController@index
+  POST      desk/team/invitations/{id}/{action} TeamController@reviseInvitati…
+  POST      desk/team/invite ........................... TeamController@invite
+  POST      desk/team/{id}/access ...................... TeamController@assign
+  POST      desk/team/{id}/{action} ................... TeamController@account
+  GET|HEAD  forgot-password ....... password.request › IdentityController@form
+  POST      forgot-password ........................ IdentityController@forgot
+  GET|HEAD  inbox .................................. WorkspaceController@inbox
+  POST      inbox/read .............................. WorkspaceController@read
+  GET|HEAD  invite/{token} ......................... TeamController@showInvite
+  POST      invite/{token} ........................... TeamController@activate
+  POST      language ....................................... routes/web.php:14
+  GET|HEAD  login ............................ login › IdentityController@form
+  POST      login ................................... IdentityController@login
+  POST      logout ........................ logout › IdentityController@logout
+  GET|HEAD  orders ..................................... SalesController@index
+  GET|HEAD  orders/{order} .............................. SalesController@show
+  POST      orders/{order}/{action} ................... SalesController@action
+  GET|HEAD  orders/{order}/{kind}/{entry} ........... SalesController@evidence
+  GET|HEAD  piece/{slug} ............................ BoutiqueController@store
+  GET|POST|HEAD profile ........................... IdentityController@profile
+  GET|HEAD  register ...................... register › IdentityController@form
+  POST      register ............................. IdentityController@register
+  POST      reset-password .......................... IdentityController@reset
+  GET|HEAD  reset-password/{token} .. password.reset › IdentityController@form
+  GET|HEAD  staff/login ................ staff.login › IdentityController@form
+  POST      staff/login ............................. IdentityController@login
+  GET|HEAD  storage/{path} storage.local › vendor/laravel/framework/src/Illum…
+  PUT       storage/{path} storage.local.upload › vendor/laravel/framework/sr…
+  GET|HEAD  tailoring ........................... TailoringController@customer
+  GET|HEAD  track/{order} ................ order.track › SalesController@track
+  GET|HEAD  two-factor ......................... otp › IdentityController@form
+  POST      two-factor ................................ IdentityController@otp
+  GET|HEAD  up ........................... Illuminate\Foundation › HealthCheck
+  GET|HEAD  visit ................................... BoutiqueController@store
+
+                                                           Showing [91] routes
+
