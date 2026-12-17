@@ -1,3 +1,4 @@
+import { useConfirmation } from "../SharedControls";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { router } from "@inertiajs/react";
 import "./workshop.css";
@@ -22,16 +23,33 @@ export function Post({
     secondary?: boolean;
 }) {
     const j = useContext(Ticket);
+    const [ask, confirmation] = useConfirmation();
+    const danger = action === "cancel" || action === "remove";
+    const messageText =
+        confirmText ??
+        (action === "remove"
+            ? "Return the reserved units to available stock?"
+            : undefined);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("");
     return (
         <form
             className="stack wm-form"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
                 e.preventDefault();
-                if (busy || (confirmText && !window.confirm(confirmText)))
-                    return;
+                if (busy) return;
                 const form = e.currentTarget;
+                if (
+                    messageText &&
+                    !(await ask({
+                        title: button + "?",
+                        action: button,
+                        message:
+                            (j.number ? j.number + " · " : "") + messageText,
+                        danger,
+                    }))
+                )
+                    return;
                 const data = new FormData(form);
                 const body: Row = { ...hidden };
                 if (action) body.revision = j.revision;
@@ -49,8 +67,15 @@ export function Post({
                     body,
                     {
                         preserveScroll: !!action || url != "/desk/tailoring",
-                        onError: (errors) =>
-                            setMessage(Object.values(errors).join(" ")),
+                        onError: (errors) => {
+                            setMessage(Object.values(errors).join(" "));
+                            const key = Object.keys(errors)[0]?.replace(
+                                /^values\./,
+                                "dim-",
+                            );
+                            const field = form.elements.namedItem(key);
+                            if (field instanceof HTMLElement) field.focus();
+                        },
                         onFinish: () => setBusy(false),
                         onSuccess: () => {
                             form.reset();
@@ -59,6 +84,7 @@ export function Post({
                 );
             }}
         >
+            {confirmation}
             {children}
             {message && (
                 <div role="alert" className="error">
@@ -67,7 +93,11 @@ export function Post({
             )}
             <div>
                 <button
-                    className={"btn " + (secondary ? "secondary" : "")}
+                    className={
+                        "btn " +
+                        (danger ? "danger" : secondary ? "secondary" : "")
+                    }
+                    aria-busy={busy}
                     disabled={busy}
                 >
                     {busy ? "Saving…" : button}
@@ -100,7 +130,9 @@ export function Field({
 }) {
     return (
         <label>
-            {label}
+            <span>
+                {label} {!optional && <span aria-hidden="true">*</span>}
+            </span>
             {type === "area" ? (
                 <textarea
                     name={name}
@@ -112,6 +144,13 @@ export function Field({
             ) : (
                 <input
                     type={type}
+                    inputMode={
+                        type === "number"
+                            ? step && step < 1
+                                ? "decimal"
+                                : "numeric"
+                            : undefined
+                    }
                     placeholder={placeholder}
                     required={!optional}
                     name={name}

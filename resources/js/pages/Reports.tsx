@@ -4,6 +4,7 @@ import {
     ArrowRight,
     CalendarDays,
     Download,
+    Printer,
     FileSearch,
     Filter,
     RotateCcw,
@@ -193,6 +194,7 @@ export default function Reports({
     const { group, title } = catalogue[name];
     const [draft, setDraft] = useState(filters);
     const [pending, setPending] = useState(false);
+    const [requested, setRequested] = useState(false);
     const groups = Array.from(
         new Set(Object.values(catalogue).map((x) => x.group)),
     );
@@ -208,6 +210,7 @@ export default function Reports({
     }
     function apply(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (pending) return;
         setPending(true);
         router.visit(href(draft), {
             preserveScroll: true,
@@ -239,22 +242,46 @@ export default function Reports({
                     <h1>{title}</h1>
                     <p className="muted">{description}</p>
                 </div>
-                {canExport && (
-                    <a
-                        href={dirty ? undefined : href(filters, 1, true)}
-                        aria-disabled={dirty}
-                        className="btn rp-export"
-                        title={
-                            dirty
-                                ? "Apply the changed filters first"
-                                : "Download all matching rows"
-                        }
+                <div className="row">
+                    <button
+                        className="btn secondary"
+                        type="button"
+                        onClick={() => window.print()}
                     >
-                        <Download size={17} />
-                        Export CSV
-                    </a>
+                        <Printer size={17} /> Print page
+                    </button>
+                    {canExport && (
+                        <a
+                            onClick={() => {
+                                if (!dirty) setRequested(true);
+                            }}
+                            href={dirty ? undefined : href(filters, 1, true)}
+                            aria-disabled={dirty}
+                            className="btn rp-export"
+                            title={
+                                dirty
+                                    ? "Apply the changed filters first"
+                                    : "Download all matching rows"
+                            }
+                        >
+                            <Download size={17} />
+                            Export CSV
+                        </a>
+                    )}
+                </div>
+                {requested && (
+                    <small role="status" className="muted">
+                        CSV requested. Check your browser’s downloads for
+                        progress.
+                    </small>
                 )}
             </header>
+            <p className="rp-print">
+                Page {page} of {last}.{" "}
+                {filters.from && "From " + localDate(filters.from)}{" "}
+                {filters.to && "through " + localDate(filters.to)} {filters.q}{" "}
+                {filters.value}
+            </p>
 
             {!isAudit && (
                 <nav className="rp-navigation" aria-label="Reports">
@@ -322,7 +349,11 @@ export default function Reports({
                             : "Current balances · " + today}
                     </div>
                     {dateLabel && (
-                        <div className="rp-presets" aria-label="Date shortcuts">
+                        <div
+                            className="rp-presets"
+                            role="group"
+                            aria-label="Date shortcuts"
+                        >
                             {[
                                 ["today", "Today"],
                                 ["month", "This month"],
@@ -472,11 +503,12 @@ export default function Reports({
             </form>
 
             <section
+                aria-busy={pending}
                 className="panel rp-results"
                 aria-label={title + " results"}
             >
                 <div className="between rp-row rp-table-head">
-                    <strong>
+                    <strong role="status">
                         {total.toLocaleString()}{" "}
                         {total === 1 ? "record" : "records"}
                     </strong>
@@ -513,7 +545,15 @@ export default function Reports({
                             </thead>
                             <tbody>
                                 {records.map((r, i) => (
-                                    <tr key={i}>
+                                    <tr
+                                        key={
+                                            name +
+                                            "-" +
+                                            page +
+                                            "-" +
+                                            String(r.id ?? i)
+                                        }
+                                    >
                                         {columns.map((c) => (
                                             <td
                                                 key={c.key}

@@ -1,4 +1,6 @@
-import { FormEvent, useState } from "react";
+import { useConfirmation } from "../SharedControls";
+import { mediaSource } from "../ProductCard";
+import { FormEvent, useState, useEffect, useMemo } from "react";
 import { Link, router } from "@inertiajs/react";
 import {
     ArrowRight,
@@ -128,6 +130,7 @@ function Ledger({
     movements,
 }: Props) {
     const { branch, can } = useShop();
+    const [ask, confirmation] = useConfirmation();
     const b = branch!.id;
     const allow = (key: string) => can(grants[key]);
     const [tab, go] = useState(
@@ -156,22 +159,33 @@ function Ledger({
     const rowName = (vid: number) => rows.find((i) => i.id === vid)?.sku;
     const outlet = (bid: number) =>
         destinations.find((d) => d.id === bid)?.name;
-    const visible = rows.filter(
-        (i) =>
-            (mode === "low"
-                ? i.stock_id &&
-                  i.active &&
-                  i.enabled &&
-                  i.status !== "archived" &&
-                  free(i) <= i.threshold
-                : mode === "reserved"
-                  ? i.reserved > 0
-                  : true) &&
-            [i.name, i.sku, i.barcode]
-                .join(" ")
-                .toLowerCase()
-                .includes(q.toLowerCase()),
+    const dangerous = ["discard", "cancel", "decline", "reject"].includes(
+        action,
     );
+    const [page, setPage] = useState(0);
+    const [limit, setLimit] = useState(25);
+    const visible = useMemo(
+        () =>
+            rows.filter(
+                (i) =>
+                    (mode === "low"
+                        ? i.stock_id &&
+                          i.active &&
+                          i.enabled &&
+                          i.status !== "archived" &&
+                          free(i) <= i.threshold
+                        : mode === "reserved"
+                          ? i.reserved > 0
+                          : true) &&
+                    [i.name, i.sku, i.barcode]
+                        .join(" ")
+                        .toLowerCase()
+                        .includes(q.toLowerCase()),
+            ),
+        [rows, mode, q],
+    );
+    const end = Math.max(0, Math.ceil(visible.length / limit) - 1);
+    const current = Math.min(page, end);
     const actions = [
         "receive",
         "opening",
@@ -198,18 +212,35 @@ function Ledger({
     );
     function choose(a: string, i?: number) {
         pick({ action: a, id: i });
-        if (a && window.innerWidth <= 950)
-            setTimeout(
-                () =>
-                    document
-                        .getElementById("stock-action")
-                        ?.scrollIntoView({ block: "center" }),
-                30,
-            );
     }
-    function submit(e: FormEvent<HTMLFormElement>) {
+    useEffect(() => {
+        if (!action) return;
+        const panel = document.getElementById("stock-action");
+        panel?.focus({ preventScroll: true });
+        if (window.innerWidth <= 950) panel?.scrollIntoView({ block: "start" });
+    }, [action, id]);
+    async function submit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
+        if (busy) return;
         const fields = Object.fromEntries(new FormData(e.currentTarget));
+        if (
+            dangerous &&
+            !(await ask({
+                title: names[action] + "?",
+                message:
+                    branch?.name +
+                    " · " +
+                    (item?.sku || "#" + id) +
+                    (fields.quantity
+                        ? " · " + fields.quantity + " units"
+                        : "") +
+                    ". " +
+                    fields.reason,
+                action: names[action],
+                danger: true,
+            }))
+        )
+            return;
         router.post(
             "/desk/stock",
             {
@@ -243,6 +274,8 @@ function Ledger({
             className="panel stack merch-action"
             key={action + "-" + id}
             id="stock-action"
+            tabIndex={-1}
+            aria-label={names[action]}
         >
             <div className="between">
                 <span className="eyebrow">{branch?.name}</span>
@@ -257,7 +290,12 @@ function Ledger({
             {item && (
                 <div className="row">
                     {item.image && (
-                        <img className="merch-small" src={item.image} alt="" />
+                        <img
+                            className="merch-small"
+                            src={item.image}
+                            {...mediaSource(item.image, "88px")}
+                            alt=""
+                        />
                     )}
                     <div>
                         <strong>{item.name}</strong>
@@ -460,14 +498,8 @@ function Ledger({
                     <textarea name="reason" maxLength={400} required rows={2} />
                 </label>
                 <button
-                    className={
-                        "btn " +
-                        (["discard", "cancel", "decline", "reject"].includes(
-                            action,
-                        )
-                            ? "danger"
-                            : "")
-                    }
+                    className={dangerous ? "btn danger" : "btn"}
+                    aria-busy={busy}
                     disabled={busy}
                 >
                     {busy ? "Saving…" : names[action]}
@@ -479,6 +511,7 @@ function Ledger({
     const transit = transfers.filter((t) => t.status === "dispatched").length;
     return (
         <div className="page stack merch">
+            {confirmation}
             <div className="page-head">
                 <div>
                     <span className="eyebrow">{branch?.name} · Operations</span>
@@ -496,6 +529,8 @@ function Ledger({
                     .map(([name, Icon]) => (
                         <button
                             key={name}
+                            aria-pressed={name === tab}
+                            disabled={busy}
                             className={
                                 "btn sm " + (tab === name ? "" : "secondary")
                             }
@@ -520,19 +555,27 @@ function Ledger({
                         <>
                             <div className="between">
                                 <label className="merch-search">
-                                    <Search size={17} />
+                                    <Search size={17} /> Find size
                                     <input
+                                        type="search"
                                         aria-label="Find size"
                                         value={q}
-                                        onChange={(e) => search(e.target.value)}
+                                        onChange={(e) => {
+                                            search(e.target.value);
+                                            setPage(0);
+                                        }}
                                         placeholder="Name, SKU or barcode"
                                     />
                                 </label>
                                 <label>
+                                    Stock filter
                                     <select
                                         aria-label="Stock filter"
                                         value={mode}
-                                        onChange={(e) => filter(e.target.value)}
+                                        onChange={(e) => {
+                                            filter(e.target.value);
+                                            setPage(0);
+                                        }}
                                     >
                                         <option value="all">All sizes</option>
                                         <option value="low">
@@ -544,7 +587,57 @@ function Ledger({
                                     </select>
                                 </label>
                             </div>
-                            <div className="table-wrap">
+                            <div className="between">
+                                <span role="status">
+                                    {visible.length} matching sizes
+                                </span>
+                                {visible.length > 25 && (
+                                    <nav
+                                        aria-label="Inventory pages"
+                                        className="row"
+                                    >
+                                        <label>
+                                            Rows per page
+                                            <select
+                                                value={limit}
+                                                onChange={(e) => {
+                                                    setLimit(
+                                                        Number(e.target.value),
+                                                    );
+                                                    setPage(0);
+                                                }}
+                                            >
+                                                {[25, 50, 100].map((n) => (
+                                                    <option key={n}>{n}</option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                        <button
+                                            className="btn secondary sm"
+                                            disabled={current === 0}
+                                            onClick={() => setPage(current - 1)}
+                                        >
+                                            Previous
+                                        </button>
+                                        <span>
+                                            {current + 1} of {end + 1}
+                                        </span>
+                                        <button
+                                            className="btn secondary sm"
+                                            disabled={current === end}
+                                            onClick={() => setPage(current + 1)}
+                                        >
+                                            Next
+                                        </button>
+                                    </nav>
+                                )}
+                            </div>
+                            <div
+                                className="table-wrap stock-list"
+                                tabIndex={0}
+                                role="region"
+                                aria-label="Inventory by size"
+                            >
                                 <table>
                                     <thead>
                                         <tr>
@@ -559,68 +652,74 @@ function Ledger({
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {visible.map((i) => (
-                                            <tr
-                                                key={i.id}
-                                                className={
-                                                    id === i.id
-                                                        ? "merch-current"
-                                                        : ""
-                                                }
-                                            >
-                                                <td>
-                                                    <strong>
-                                                        {i.name} · {i.size}
-                                                    </strong>
-                                                    <div className="muted">
-                                                        {i.sku}
-                                                    </div>
-                                                </td>
-                                                <td>{i.physical}</td>
-                                                <td>
-                                                    {i.reserved - i.committed}
-                                                </td>
-                                                <td>{i.committed}</td>
-                                                <td>{i.unavailable}</td>
-                                                <td>
-                                                    <strong
-                                                        className={
-                                                            free(i) <=
-                                                            i.threshold
-                                                                ? "merch-alert"
-                                                                : ""
-                                                        }
-                                                    >
-                                                        {free(i)}
-                                                    </strong>
-                                                </td>
-                                                <td>
-                                                    {!i.enabled
-                                                        ? "Off here"
-                                                        : !i.active
-                                                          ? "Retired"
-                                                          : i.status ===
-                                                              "published"
-                                                            ? "Listed"
-                                                            : i.status}
-                                                </td>
-                                                {!!actions.length && (
+                                        {visible
+                                            .slice(
+                                                current * limit,
+                                                (current + 1) * limit,
+                                            )
+                                            .map((i) => (
+                                                <tr
+                                                    key={i.id}
+                                                    className={
+                                                        id === i.id
+                                                            ? "merch-current"
+                                                            : ""
+                                                    }
+                                                >
                                                     <td>
-                                                        <button
-                                                            className="btn sm secondary"
-                                                            onClick={() =>
-                                                                choose(
-                                                                    actions[0],
-                                                                    i.id,
-                                                                )
+                                                        <strong>
+                                                            {i.name} · {i.size}
+                                                        </strong>
+                                                        <div className="muted">
+                                                            {i.sku}
+                                                        </div>
+                                                    </td>
+                                                    <td>{i.physical}</td>
+                                                    <td>
+                                                        {i.reserved -
+                                                            i.committed}
+                                                    </td>
+                                                    <td>{i.committed}</td>
+                                                    <td>{i.unavailable}</td>
+                                                    <td>
+                                                        <strong
+                                                            className={
+                                                                free(i) <=
+                                                                i.threshold
+                                                                    ? "merch-alert"
+                                                                    : ""
                                                             }
                                                         >
-                                                            Manage
-                                                        </button>
+                                                            {free(i)}
+                                                        </strong>
                                                     </td>
-                                                )}
-                                            </tr>
-                                        ))}
+                                                    <td>
+                                                        {!i.enabled
+                                                            ? "Off here"
+                                                            : !i.active
+                                                              ? "Retired"
+                                                              : i.status ===
+                                                                  "published"
+                                                                ? "Listed"
+                                                                : i.status}
+                                                    </td>
+                                                    {!!actions.length && (
+                                                        <td>
+                                                            <button
+                                                                className="btn sm secondary"
+                                                                onClick={() =>
+                                                                    choose(
+                                                                        actions[0],
+                                                                        i.id,
+                                                                    )
+                                                                }
+                                                            >
+                                                                Manage
+                                                            </button>
+                                                        </td>
+                                                    )}
+                                                </tr>
+                                            ))}
                                     </tbody>
                                 </table>
                             </div>
@@ -782,7 +881,12 @@ function Ledger({
                                     )}
                                 </div>
                             </div>
-                            <div className="table-wrap">
+                            <div
+                                className="table-wrap"
+                                role="region"
+                                tabIndex={0}
+                                aria-label="Stock movement history"
+                            >
                                 <table>
                                     <thead>
                                         <tr>

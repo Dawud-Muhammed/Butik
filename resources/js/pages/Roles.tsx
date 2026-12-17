@@ -1,3 +1,4 @@
+import { useConfirmation } from "../SharedControls";
 import { router } from "@inertiajs/react";
 import { useState } from "react";
 import { LockKeyhole, ShieldPlus } from "lucide-react";
@@ -33,6 +34,7 @@ export default function Roles({
     const [form, edit] = useState<Draft | null>(null);
     const [query, search] = useState("");
     const [busy, setBusy] = useState(false);
+    const [ask, confirmation] = useConfirmation();
     const create = can("roles.create") && can("roles.grant_permissions");
     const groups: Record<string, Permission[]> = {};
     for (const item of catalog) {
@@ -68,6 +70,7 @@ export default function Roles({
     }
     return (
         <div className="page stack identity-form">
+            {confirmation}
             <header className="page-head">
                 <div>
                     <span className="eyebrow">
@@ -84,7 +87,7 @@ export default function Roles({
             {form && (
                 <form
                     className="panel stack"
-                    onSubmit={(e) => {
+                    onSubmit={async (e) => {
                         e.preventDefault();
                         if (busy) return;
                         if (
@@ -92,9 +95,13 @@ export default function Roles({
                             roles.some(
                                 (r) => r.id === form.id && r.members.length,
                             ) &&
-                            !confirm(
-                                "This will sign out employees assigned to this role at every branch. Apply changes?",
-                            )
+                            !(await ask({
+                                title: "Apply changes to " + form.name + "?",
+                                message:
+                                    "Employees with this role will be signed out at every branch.",
+                                action: "Apply changes",
+                                danger: true,
+                            }))
                         )
                             return;
                         setBusy(true);
@@ -289,19 +296,34 @@ export default function Roles({
                                     role.editable &&
                                     !role.members.length && (
                                         <button
-                                            className="identity-action"
-                                            onClick={() =>
-                                                confirm(
-                                                    "Archive " +
-                                                        role.name +
-                                                        "?",
-                                                ) &&
+                                            className="btn danger sm"
+                                            disabled={busy}
+                                            onClick={async () => {
+                                                if (
+                                                    !(await ask({
+                                                        title:
+                                                            "Archive " +
+                                                            role.name +
+                                                            "?",
+                                                        message:
+                                                            "This role will no longer be available for new assignments.",
+                                                        action: "Archive role",
+                                                        danger: true,
+                                                    }))
+                                                )
+                                                    return;
+                                                setBusy(true);
                                                 router.post(
                                                     "/desk/roles/" +
                                                         role.id +
                                                         "/archive",
-                                                )
-                                            }
+                                                    {},
+                                                    {
+                                                        onFinish: () =>
+                                                            setBusy(false),
+                                                    },
+                                                );
+                                            }}
                                         >
                                             Archive
                                         </button>

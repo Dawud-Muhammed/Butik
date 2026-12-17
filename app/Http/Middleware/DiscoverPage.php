@@ -26,11 +26,12 @@ final class DiscoverPage
                 return redirect('/collection/'.$category.'s'.($query ? '?'.$query : ''), 301);
             }
         }
-        // The shop displays the full collection. Other pagination URLs cannot contain distinct items.
         if ($request->has('page')) {
-            abort_unless($request->query('page') === '1', 404);
-
-            return redirect($path, 301);
+            if ($request->query('page') === '1') {
+                return redirect($request->fullUrlWithoutQuery('page'), 301);
+            }
+            abort_unless($request->is('collection', 'collection/*') && is_string($request->query('page'))
+                && preg_match('/^[1-9]\d{0,6}$/D', $request->query('page')), 404);
         }
 
         $site = Discovery::current();

@@ -35,3 +35,6 @@ require __DIR__.'/tailoring.php';
 require __DIR__.'/reports.php';
 require __DIR__.'/discovery.php';
 require __DIR__.'/settings.php';
+
+// Pass unknown GETs through the web session so the safe error page can restore this viewer's theme.
+Route::fallback(static fn () => abort(404));

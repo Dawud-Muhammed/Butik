@@ -48,7 +48,7 @@
     max-height: 18rem;
     aspect-ratio: 1.91;
     object-fit: contain;
-    background: #171512;
+    background: var(--inset);
 }
 .discovery-card section {
     padding: 1rem;
@@ -87,9 +87,9 @@
 .guide-pieces img {
     background: radial-gradient(
         ellipse at center 18%,
-        #95775d,
-        #312923 58%,
-        #171616
+        var(--edge),
+        var(--panel) 58%,
+        var(--inset)
     );
     border-radius: 8px;
     width: 100%;

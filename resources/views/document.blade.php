@@ -6,13 +6,34 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/mark.svg">
 <title>{{ $doc->kind }} · {{ $doc->number }}</title>
-<style>
-*{box-sizing:border-box}body{font:16px/1.55 system-ui,sans-serif;background:#f4f0e9;color:#191510;padding:2vw}main{margin:auto;padding:clamp(1.1rem,5vw,4rem);max-width:46rem;background:white;border-top:4px solid #b98a47;overflow-wrap:anywhere}h1{font:2rem Georgia,serif;margin-bottom:.35rem}header{font:1.45rem Georgia,serif;letter-spacing:.1em}img{display:block;max-height:50px;max-width:140px;margin-bottom:1rem}button{padding:.6rem 1.2rem;float:right;color:white;background:#211a13;border:0;border-radius:6px;font:inherit;cursor:pointer}dl{border-block:1px solid #b9aa96;padding:1rem 0;display:grid;grid-template-columns:32% minmax(0,1fr);gap:.6rem 1.1rem}dd{margin:0;white-space:pre-line}dt,small{color:#615343}dd.total{font-weight:bold}p{white-space:pre-line} @media print{body,main{padding:0;background:white}button{display:none}dl{break-inside:avoid}}
+@include('theme', ['brand' => $shop])
+<style @if(Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:clamp(1rem,4vw,4rem)}
+main{margin:auto;padding:clamp(1.1rem,5vw,4rem);max-width:46rem;background:var(--panel);border-top:4px solid var(--accent);border-radius:14px;box-shadow:var(--depth);overflow-wrap:anywhere}
+h1{font:2rem Georgia,serif;margin-bottom:.35rem}
+header{font:1.45rem Georgia,serif;letter-spacing:.1em}
+img{display:block;max-height:50px;max-width:140px;margin-bottom:1rem}
+button{padding:.6rem 1.2rem;float:right;color:var(--on-gold);background:var(--gold);box-shadow:var(--bevel);border:1px solid var(--edge);border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+button:focus-visible{outline:var(--focus);outline-offset:4px}
+dl{border-block:1px solid var(--edge);padding:1rem 0;display:grid;grid-template-columns:32% minmax(0,1fr);gap:.65rem 1.1rem}
+dd{margin:0;white-space:pre-line}
+dt,small{color:var(--muted)}
+dd.total{font-weight:bold}
+p{white-space:pre-line}
+@media screen and (max-width:450px){dl{display:block}dt:not(:first-child){margin-top:.8rem}}
+@media print{
+    html,body,main{padding:0;max-width:none;background:white!important;color:black!important;color-scheme:light!important;box-shadow:none;border:0}
+    dt,small{color:#333} button{display:none} dl{break-inside:avoid;border-color:#666}
+}
 </style>
 </head>
 <body>
 <main>
-<button onclick="window.print()">Print</button>
+<button id="print">Print</button>
+<script @if(Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif>
+    document.getElementById('print').addEventListener('click', () => window.print());
+</script>
 <header>
 @if($shop['logo'])<img alt="" src="{{ $shop['logo'] }}">@endif
 {{ $shop['name'] }}

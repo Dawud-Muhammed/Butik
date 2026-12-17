@@ -50,6 +50,7 @@ function Contact({ person }: { person: Customer }) {
                     id={"contact-" + person.id}
                     onSubmit={(e) => {
                         e.preventDefault();
+                        if (message.processing) return;
                         message.post(
                             "/desk/customers/" + person.id + "/contact",
                             {
@@ -96,7 +97,7 @@ function Contact({ person }: { person: Customer }) {
                             }
                         >
                             <Send size={15} />
-                            Send message
+                            {message.processing ? "Sending…" : "Send message"}
                         </button>
                     </div>
                 </form>
@@ -186,7 +187,7 @@ export default function Customers({
                     <div className="eyebrow">{branch?.name}</div>
                     <h1>{title}</h1>
                 </div>
-                <span className="row muted">
+                <span className="row muted" role="status">
                     <Users size={17} />
                     {items.total.toLocaleString()}{" "}
                     {items.total === 1 ? "account" : "accounts"}
@@ -199,21 +200,23 @@ export default function Customers({
             {can("customers.search") && (
                 <form
                     role="search"
-                    className="row"
+                    className="row desk-search"
                     onSubmit={(e) => {
                         e.preventDefault();
                         router.get("/desk/customers", { q: q.trim() });
                     }}
                 >
-                    <input
-                        style={{ flex: "1 1 230px" }}
-                        type="search"
-                        value={q}
-                        maxLength={160}
-                        onChange={(e) => setQ(e.target.value)}
-                        aria-label="Find customers"
-                        placeholder="Name, phone or email"
-                    />
+                    <label style={{ flex: "1 1 230px" }}>
+                        Find customers
+                        <input
+                            type="search"
+                            value={q}
+                            maxLength={160}
+                            onChange={(e) => setQ(e.target.value)}
+                            aria-label="Find customers"
+                            placeholder="Name, phone or email"
+                        />
+                    </label>
                     <button className="btn" type="submit">
                         <Search size={16} />
                         Search

@@ -19,23 +19,6 @@ function BagIcon() {
         </svg>
     );
 }
-export function Mark({ brand }: { brand: Record<string, any> }) {
-    if (brand.logo) return <img src={brand.logo} alt="" />;
-    const mark = brand.monogram || brand.name.slice(0, 1);
-    return mark === "B" ? (
-        <svg
-            viewBox="0 0 54 46"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.85"
-            aria-hidden="true"
-        >
-            <path d="M3 3h30c18 0 16 19 1 19H18C-3 22-4 43 14 43h23c20 0 19-21-4-21H17M12 3v40m6 0V3" />
-        </svg>
-    ) : (
-        <b aria-hidden="true">{mark}</b>
-    );
-}
 export function Guide({
     product,
     preview = false,
@@ -54,6 +37,7 @@ export function Guide({
         <>
             <button
                 className="linky size-link"
+                aria-label={(shoe ? "Shoe" : "Suit") + " size guide"}
                 type="button"
                 onClick={() => ref.current?.showModal()}
             >
@@ -115,13 +99,36 @@ export function mediaSource(
     if (!/^\/showroom\/(looks|products|studios)\/[a-z-]+\.png$/.test(src))
         return {};
     const base = src.slice(0, -4);
+    const version = window.butikSuit.media;
+    if (sizes === "88px" && base.includes("/products/")) {
+        const w = base.includes("/suit-") ? 128 : 192;
+        return {
+            srcSet:
+                base +
+                "-thumb.webp" +
+                version +
+                " " +
+                w +
+                "w, " +
+                base +
+                "-sm.webp" +
+                version +
+                " 480w",
+            sizes: "(min-width: 1200px) 84px, 60px",
+        };
+    }
+    const width = base.includes("studios") ? 1600 : 960;
     return {
         srcSet:
             base +
-            "-sm.webp 480w, " +
+            "-sm.webp" +
+            version +
+            " 480w, " +
             base +
-            ".webp " +
-            (base.includes("studios") ? 1600 : 960) +
+            ".webp" +
+            version +
+            " " +
+            width +
             "w",
         sizes,
     };
@@ -166,9 +173,11 @@ export function ProductCard({
     onSelect?: (size: string) => void;
     onRemove?: (id: number) => void;
 }) {
-    const { brand, saved } = useShop();
+    const { saved } = useShop();
+    const zoom = useRef<HTMLDialogElement>(null);
     const [choice, select] = useState(initial);
-    const v = best(p, choice, branch);
+    const candidate = best(p, choice, branch);
+    const v = choice && candidate?.size !== choice ? undefined : candidate;
     const [added, setAdded] = useState(false),
         [busy, wait] = useState(false),
         [error, fail] = useState("");
@@ -177,7 +186,7 @@ export function ProductCard({
     const [photo, show] = useState(0),
         [missing, hide] = useState(false);
     const start = useRef<number | null>(null);
-    const gallery = p.gallery.length
+    const gallery = p.gallery?.length
         ? p.gallery
         : [{ url: p.image, alt: p.name }];
     const index = photo % gallery.length,
@@ -268,7 +277,7 @@ export function ProductCard({
     );
     const stock = p.variants.some((x) => !available(x, branch));
     return (
-        <article className="product-frame" aria-label={p.name}>
+        <article className={"product-frame " + p.category} aria-label={p.name}>
             <div className="product-card">
                 <div
                     className="product-stage"
@@ -289,10 +298,6 @@ export function ProductCard({
                         }
                     }}
                 >
-                    <div className="product-signature">
-                        <Mark brand={brand} />
-                        <span>{brand.name}</span>
-                    </div>
                     <button
                         className="save-piece"
                         aria-label={
@@ -314,6 +319,40 @@ export function ProductCard({
                         >
                             {picture}
                         </div>
+                    ) : detail ? (
+                        <>
+                            <button
+                                type="button"
+                                className={"stage-link " + p.category}
+                                aria-label={"Enlarge " + p.name}
+                                disabled={missing || !image.url}
+                                onClick={() => zoom.current?.showModal()}
+                            >
+                                {picture}
+                            </button>
+                            <dialog
+                                ref={zoom}
+                                className="panel zoom"
+                                aria-label={p.name}
+                            >
+                                <button
+                                    type="button"
+                                    className="icn"
+                                    aria-label="Close photo"
+                                    onClick={() => zoom.current?.close()}
+                                >
+                                    <X />
+                                </button>
+                                {image.url && !missing && (
+                                    <img
+                                        loading="lazy"
+                                        alt={image.alt || p.name}
+                                        src={image.url}
+                                        {...mediaSource(image.url, "92vw")}
+                                    />
+                                )}
+                            </dialog>
+                        </>
                     ) : (
                         <Link
                             href={link}
@@ -348,24 +387,11 @@ export function ProductCard({
                     )}
                 </div>
                 <div className="product-details">
-                    {p.collection && <p className="edition">{p.collection}</p>}
                     <div className="product-title">
                         {title}
                         {!handmade && (
                             <strong>{money(v?.price ?? p.price)}</strong>
                         )}
-                    </div>
-                    <div className="product-spec">
-                        {[
-                            p.color,
-                            p.material,
-                            p.fit &&
-                                (/fit$/i.test(p.fit) ? p.fit : p.fit + " fit"),
-                        ]
-                            .filter(Boolean)
-                            .map((s, i) => (
-                                <span key={i}>{s}</span>
-                            ))}
                     </div>
                     {handmade ? (
                         preview ? (
@@ -380,7 +406,7 @@ export function ProductCard({
                     ) : (
                         <>
                             <div className="product-sizes">
-                                <span>Size {p.size_system}</span>
+                                <span title={p.size_system}>Size</span>
                                 <div role="group" aria-label={p.name + " size"}>
                                     {p.variants.map((x) => (
                                         <button
@@ -403,6 +429,12 @@ export function ProductCard({
                                 </div>
                                 <Guide product={p} preview={preview} />
                             </div>
+                            {!v && candidate && (
+                                <small role="status">
+                                    Choose another size. Your selection is
+                                    unavailable here.
+                                </small>
+                            )}
                             {stock && v && (
                                 <small>
                                     Crossed-out sizes are out of stock
@@ -413,6 +445,7 @@ export function ProductCard({
                                 className="satin"
                                 onClick={add}
                                 aria-live="polite"
+                                aria-busy={busy}
                                 disabled={preview || !v || busy || added}
                             >
                                 {busy ? (
@@ -423,7 +456,9 @@ export function ProductCard({
                                     <BagIcon />
                                 )}
                                 {!v
-                                    ? "Sold out"
+                                    ? candidate
+                                        ? "Choose a size"
+                                        : "Sold out"
                                     : busy
                                       ? "Checking stock…"
                                       : added

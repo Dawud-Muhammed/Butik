@@ -1,5 +1,6 @@
+import { useConfirmation, UploadProgress } from "../SharedControls";
 import { Head, Link, router } from "@inertiajs/react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Check, History, Search, Save, ArrowUpRight } from "lucide-react";
 import { localDate, money, useShop } from "../shared";
 import {
@@ -95,6 +96,14 @@ export default function Settings({
     timezones,
 }: Props) {
     const { can, branch, errors } = useShop();
+    const [ask, confirmation] = useConfirmation();
+    const [progress, track] = useState<number | null>(null);
+    const [focusField, focus] = useState("");
+    useEffect(() => {
+        if (!focusField) return;
+        document.getElementById("field-" + focusField)?.focus();
+        focus("");
+    }, [focusField]);
     const [busy, setBusy] = useState(false),
         [dirty, setDirty] = useState(false);
     const [draft, select] = useState<Version | null>(null);
@@ -124,8 +133,18 @@ export default function Settings({
     const selected = tabs.includes(section) ? section : tabs[0];
     useProtection(dirty && !busy);
 
-    function load(version: Version | null, force = false) {
-        if (dirty && !force && !window.confirm("Discard unsaved changes?"))
+    async function load(version: Version | null, force = false) {
+        if (
+            dirty &&
+            !force &&
+            !(await ask({
+                title: "Discard these edits?",
+                message:
+                    "The selected revision will replace your unsaved changes.",
+                action: "Discard edits",
+                danger: true,
+            }))
+        )
             return;
         setPatch(version?.data ?? current);
         select(version);
@@ -183,7 +202,11 @@ export default function Settings({
             data.holidays = data.holidays.join("\n");
         router.post("/desk/settings", data, {
             preserveScroll: true,
-            onFinish: () => setBusy(false),
+            onProgress: (p) => track(p?.percentage ?? null),
+            onFinish: () => {
+                setBusy(false);
+                track(null);
+            },
             onSuccess: (page) =>
                 load((page.props.versions as Version[])[0] ?? null, true),
             onError: (err) => {
@@ -196,29 +219,24 @@ export default function Settings({
                 if (target) {
                     search("");
                     setSection(target);
-                    setTimeout(
-                        () =>
-                            document
-                                .getElementById("field-" + invalid)
-                                ?.focus(),
-                        80,
-                    );
+                    focus(invalid);
                 }
             },
         });
     }
-    function publish(v: Version) {
+    async function publish(v: Version) {
+        const action = v.published_at ? "Restore" : "Publish";
         if (
             busy ||
             dirty ||
-            !window.confirm(
-                (v.published_at ? "Restore " : "Publish ") +
-                    "revision #" +
-                    v.id +
-                    " for " +
+            !(await ask({
+                title: action + " revision #" + v.id + "?",
+                action: action + " revision",
+                message:
+                    "This updates the live settings for " +
                     (scope ? branch?.name : "the business") +
-                    "?",
-            )
+                    ". Review the listed changes before continuing.",
+            }))
         )
             return;
         setBusy(true);
@@ -270,6 +288,7 @@ export default function Settings({
     return (
         <div className="page stack business-editor">
             <Head title="Business settings" />
+            {confirmation}
             <Zones timezones={timezones} />
             <div className="page-head">
                 <div>
@@ -319,7 +338,11 @@ export default function Settings({
                     </button>
                 </div>
             </div>
-            <div className="setting-nav" aria-label="Settings sections">
+            <div
+                className="setting-nav"
+                role="group"
+                aria-label="Settings sections"
+            >
                 {tabs.map((s) => (
                     <button
                         type="button"
@@ -473,6 +496,7 @@ export default function Settings({
                             <label>
                                 Reason for this change
                                 <input
+                                    name="reason"
                                     value={reason}
                                     maxLength={240}
                                     onChange={(e) => {
@@ -483,8 +507,12 @@ export default function Settings({
                                 />
                             </label>
                             <ErrorText name="reason" />
+                            {progress != null && (
+                                <UploadProgress progress={progress} />
+                            )}
                             <button
                                 type="submit"
+                                aria-busy={busy}
                                 className="btn"
                                 disabled={
                                     busy ||

@@ -1,5 +1,7 @@
+import { FilePicker, useConfirmation, UploadProgress } from "../SharedControls";
+import { mediaSource } from "../ProductCard";
 import { useEffect, useState, type ReactNode, type FormEvent } from "react";
-import { Head, Link, router } from "@inertiajs/react";
+import { Head, Link, router, useRemember } from "@inertiajs/react";
 import {
     ArrowLeft,
     Clock,
@@ -62,15 +64,13 @@ function Verified({ children }: { children: ReactNode }) {
 }
 function Proof() {
     return (
-        <label>
-            Screenshot · PNG, JPG or WebP up to 5 MB
-            <input
-                required
-                name="proof"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-            />
-        </label>
+        <FilePicker
+            label="Screenshot"
+            hint="PNG, JPG or WebP up to 5 MB"
+            required
+            name="proof"
+            accept="image/jpeg,image/png,image/webp"
+        />
     );
 }
 export default function Sale({
@@ -115,39 +115,109 @@ export default function Sale({
     const today = new Date().toLocaleDateString("sv-SE", {
         timeZone: shop.timezone,
     });
+    // History can replay the order confirmation props. Never empty a new bag on Back.
+    const [cleared, setCleared] = useRemember(false, "basket-cleared");
     useEffect(() => {
-        if (clearBasket) {
-            saveBag([]);
-        }
-    }, [clearBasket]);
-    function submit(event: FormEvent<HTMLFormElement>, action: string) {
+        if (clearBasket && !cleared && saveBag([])) setCleared(true);
+    }, [clearBasket, cleared, setCleared]);
+    const [ask, confirmation] = useConfirmation();
+    const [sending, setSending] = useState<string>();
+    const [progress, track] = useState<number | null>(null);
+    async function submit(
+        event: FormEvent<HTMLFormElement>,
+        action: string,
+        label: string,
+        sensitive: boolean,
+    ) {
         event.preventDefault();
         if (busy) return;
-        const payload = Object.fromEntries(new FormData(event.currentTarget));
+        const target = event.currentTarget;
+        const payload = Object.fromEntries(new FormData(target));
+        if (sensitive) {
+            const related = payload.refund_id
+                ? refunds.find(
+                      (p: { id: number }) => p.id === Number(payload.refund_id),
+                  )
+                : payments.find(
+                      (p: { id: number }) =>
+                          p.id === Number(payload.payment_id),
+                  );
+            const amount = related
+                ? money(related.amount)
+                : payload.amount
+                  ? payload.amount + " " + shop.currency
+                  : "order total " + money(o.total);
+            const reason = payload.reason || payload.review;
+            const note = reason ? " Reason: " + reason : "";
+            if (
+                !(await ask({
+                    title: label + "?",
+                    message:
+                        o.number +
+                        " · " +
+                        amount +
+                        ". This updates the order record." +
+                        note,
+                    action: label,
+                    danger: true,
+                }))
+            )
+                return;
+        }
         setBusy(true);
+        setSending(target.dataset.action);
         router.post(
             base + "/" + action,
             { ...payload, token },
-            { preserveState: "errors", onFinish: () => setBusy(false) },
+            {
+                preserveState: "errors",
+                onProgress: (p) => track(p?.percentage ?? null),
+                onFinish: () => {
+                    setBusy(false);
+                    setSending(undefined);
+                    track(null);
+                },
+            },
         );
     }
+    const occurrences: Record<string, number> = {};
     function form(
         action: string,
         label: string,
         fields?: ReactNode,
         danger = false,
     ) {
+        const sensitive =
+            danger ||
+            [
+                "approveRefund",
+                "payRefund",
+                "requestRefund",
+                "denyCancel",
+                "return",
+                "reconcile",
+            ].includes(action);
+        const key =
+            action +
+            "-" +
+            (occurrences[action] = (occurrences[action] || 0) + 1);
+        const working = sending === key;
         return (
             <form
                 className="stack commerce-form"
-                onSubmit={(e) => submit(e, action)}
+                data-action={key}
+                onSubmit={(e) => submit(e, action, label, sensitive)}
             >
                 {fields}
+                {working && progress != null && (
+                    <UploadProgress progress={progress} />
+                )}
                 <button
-                    className={"btn " + (danger ? "danger" : "")}
+                    className={"btn " + (sensitive ? "danger" : "")}
                     disabled={busy}
+                    aria-busy={working}
                 >
-                    {label}
+                    {working ? "Processing…" : label}
                 </button>
             </form>
         );
@@ -212,6 +282,7 @@ export default function Sale({
     return (
         <div className="page stack commerce">
             <Head title={o.number} />
+            {confirmation}
             <Link href={index} className="row commerce-noprint">
                 <ArrowLeft size={16} /> {"Orders"}
             </Link>
@@ -239,7 +310,9 @@ export default function Sale({
                     )}
                     <h1>{o.number}</h1>
                     <div className="row">
-                        <span className="badge">{o.status}</span>
+                        <span className="badge" data-state={o.status}>
+                            {o.status}
+                        </span>
                         <span>{o.tailor_ref || o.kind}</span>
                         {o.cancellation && (
                             <span className="badge">
@@ -282,7 +355,12 @@ export default function Sale({
                         )}
                         {lines.map((l: any) => (
                             <div className="commerce-item" key={l.id}>
-                                <img src={l.image || undefined} alt="" />
+                                <img
+                                    src={l.image || undefined}
+                                    {...mediaSource(l.image, "88px")}
+                                    decoding="async"
+                                    alt=""
+                                />
                                 <span>
                                     {l.name} · {l.size}
                                     <small>
@@ -406,7 +484,10 @@ export default function Sale({
                                             )}{" "}
                                             · {p.provider}
                                         </b>
-                                        <span className="badge">
+                                        <span
+                                            className="badge"
+                                            data-state={p.status}
+                                        >
                                             {p.status}
                                         </span>
                                     </div>
@@ -419,7 +500,7 @@ export default function Sale({
                                     {p.provider !== "Cash" && (
                                         <>
                                             <small>
-                                                {p.paid_on} · submitted{" "}
+                                                {date(p.paid_on)} · submitted{" "}
                                                 {date(p.created_at)} ·{" "}
                                                 {p.account}{" "}
                                                 {p.reference &&
@@ -663,7 +744,10 @@ export default function Sale({
                                 >
                                     <div className="between">
                                         <b>{money(p.amount)}</b>
-                                        <span className="badge">
+                                        <span
+                                            className="badge"
+                                            data-state={p.status}
+                                        >
                                             {p.status}
                                         </span>
                                     </div>
@@ -1142,7 +1226,10 @@ export default function Sale({
                     <section className="panel stack">
                         <h2>{"Order history"}</h2>
                         {events.map((e: any, i: number) => (
-                            <div key={i} className="commerce-event">
+                            <div
+                                key={e.created_at + "-" + e.status + "-" + i}
+                                className="commerce-event"
+                            >
                                 <small>
                                     {date(e.created_at)} · {e.status} ·{" "}
                                     {money(e.total)}

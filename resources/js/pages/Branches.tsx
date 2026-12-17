@@ -1,3 +1,4 @@
+import { useConfirmation } from "../SharedControls";
 import { router } from "@inertiajs/react";
 import { useState } from "react";
 import { MapPin, Store } from "lucide-react";
@@ -61,18 +62,25 @@ export default function Branches({
     const [fee, setFee] = useState("");
     const [review, setReview] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [ask, confirmation] = useConfirmation();
     function open(b: Branch) {
         edit(b);
         setReview(false);
         setFee(major(b.delivery_fee));
         window.scrollTo({ top: 0 });
     }
-    function save() {
+    async function save() {
         if (!form || busy) return;
         if (
             form.id &&
             !form.active &&
-            !confirm("Close this branch and revoke staff assignments?")
+            !(await ask({
+                title: "Close " + form.name + "?",
+                message:
+                    "This closes the branch and revokes staff assignments.",
+                action: "Close branch",
+                danger: true,
+            }))
         )
             return;
         const { managers, ...data } = form;
@@ -89,6 +97,7 @@ export default function Branches({
     }
     return (
         <div className="page stack identity-form">
+            {confirmation}
             <header className="page-head">
                 <div>
                     <span className="eyebrow">Locations</span>
@@ -296,7 +305,13 @@ export default function Branches({
                         )}
                     </div>
                     <div className="row">
-                        <button className="btn" disabled={busy}>
+                        <button
+                            className={
+                                form.id && !form.active ? "btn danger" : "btn"
+                            }
+                            disabled={busy}
+                            aria-busy={busy}
+                        >
                             Save branch
                         </button>
                     </div>

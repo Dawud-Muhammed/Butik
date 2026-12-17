@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from "@inertiajs/react";
 import { useShop } from "../shared";
+import ThemePicker from "../ThemePicker";
 import "../../css/identity.css";
 
 export default function Profile({ emailOtp }: { emailOtp: boolean }) {
@@ -15,10 +16,14 @@ export default function Profile({ emailOtp }: { emailOtp: boolean }) {
     return (
         <main className="page identity-form">
             <Head title="Profile" />
+            <div className="identity-fields">
+                <ThemePicker />
+            </div>
             <form
                 className="panel stack identity-fields"
                 onSubmit={(e) => {
                     e.preventDefault();
+                    if (f.processing) return;
                     f.post("/profile", {
                         onFinish: () =>
                             f.reset(
@@ -42,6 +47,9 @@ export default function Profile({ emailOtp }: { emailOtp: boolean }) {
                         Full name
                         <input
                             required
+                            name="name"
+                            autoComplete="name"
+                            maxLength={120}
                             value={f.data.name}
                             onChange={(e) => f.setData("name", e.target.value)}
                         />
@@ -49,6 +57,10 @@ export default function Profile({ emailOtp }: { emailOtp: boolean }) {
                     <label>
                         Phone
                         <input
+                            name="phone"
+                            autoComplete="tel"
+                            minLength={7}
+                            maxLength={32}
                             type="tel"
                             required
                             value={f.data.phone}
@@ -60,6 +72,7 @@ export default function Profile({ emailOtp }: { emailOtp: boolean }) {
                     <legend>Sign-in security</legend>
                     <label className="identity-check">
                         <input
+                            name="email_otp"
                             type="checkbox"
                             checked={f.data.email_otp}
                             onChange={(e) =>
@@ -80,6 +93,7 @@ export default function Profile({ emailOtp }: { emailOtp: boolean }) {
                                 type="password"
                                 minLength={10}
                                 autoComplete="new-password"
+                                name="password"
                                 value={f.data.password}
                                 onChange={(e) =>
                                     f.setData("password", e.target.value)
@@ -91,6 +105,7 @@ export default function Profile({ emailOtp }: { emailOtp: boolean }) {
                             <input
                                 type="password"
                                 autoComplete="new-password"
+                                name="password_confirmation"
                                 value={f.data.password_confirmation}
                                 onChange={(e) =>
                                     f.setData(
@@ -108,6 +123,7 @@ export default function Profile({ emailOtp }: { emailOtp: boolean }) {
                         type="password"
                         required
                         autoComplete="current-password"
+                        name="current_password"
                         value={f.data.current_password}
                         onChange={(e) =>
                             f.setData("current_password", e.target.value)
@@ -115,7 +131,7 @@ export default function Profile({ emailOtp }: { emailOtp: boolean }) {
                     />
                 </label>
                 <button className="btn" disabled={f.processing}>
-                    Save changes
+                    {f.processing ? "Saving…" : "Save changes"}
                 </button>
             </form>
         </main>

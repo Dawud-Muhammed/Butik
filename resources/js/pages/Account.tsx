@@ -1,3 +1,5 @@
+import ThemePicker from "../ThemePicker";
+import { Heart } from "lucide-react";
 import { Head, Link, router } from "@inertiajs/react";
 import {
     ArrowUpRight,
@@ -72,6 +74,9 @@ export default function Account({
                     <h1>{user?.name}</h1>
                 </div>
                 <div className="row">
+                    <Link className="btn secondary sm" href="/wishlist">
+                        <Heart size={16} /> Saved pieces
+                    </Link>
                     <Link className="btn secondary sm" href="/profile">
                         <UserRound size={16} /> {"Profile & security"}
                     </Link>
@@ -95,6 +100,7 @@ export default function Account({
                     </Link>
                 ))}
             </nav>
+            <ThemePicker />
             <div className="grid2">
                 <section className="panel">
                     <div className="between">

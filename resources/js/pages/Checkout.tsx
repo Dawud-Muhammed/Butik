@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Head, Link, router } from "@inertiajs/react";
 import { Check, MapPin, Minus, Plus, ShoppingBag, Truck } from "lucide-react";
-import { money, useShop } from "../shared";
+import { useConfirmation } from "../SharedControls";
+import { mediaSource } from "../ProductCard";
+import { money, useShop, minor, step } from "../shared";
 import "../../css/commerce.css";
 
 type Line = {
     variant_id: number;
     sku: string;
+    barcode?: string;
     size: string;
     name: string;
     image: string;
@@ -44,9 +47,39 @@ export default function Checkout({
     const { user, can, brand } = useShop();
     const [items, setItems] = useState<Line[]>(counter ? [] : lines);
     const [term, setTerm] = useState("");
+    const [confirmAction, confirmation] = useConfirmation();
+    const [limit, show] = useState(24);
+    const [notice, announce] = useState("");
+    const [tendered, tender] = useState("");
+    const stock = useMemo(
+        () =>
+            new Map(
+                inventory.map((x) => [
+                    x.branch_id + "." + x.variant_id,
+                    x.available,
+                ]),
+            ),
+        [inventory],
+    );
     const qty = (branch: number, id: number) =>
-        inventory.find((x) => x.branch_id === branch && x.variant_id === id)
-            ?.available ?? 0;
+        stock.get(branch + "." + id) ?? 0;
+    const index = useMemo(
+        () =>
+            counter
+                ? lines.map((i) => ({
+                      line: i,
+                      text: [i.name, i.sku, i.size, i.barcode]
+                          .join(" ")
+                          .toLowerCase(),
+                  }))
+                : [],
+        [lines, counter],
+    );
+    const query = term.trim().toLowerCase();
+    const results = useMemo(
+        () => (query ? index.filter((i) => i.text.includes(query)) : index),
+        [index, query],
+    );
     const valid = (b: Location) =>
         (counter || b.delivery || b.pickup) &&
         items.every((i) => qty(b.id, i.variant_id) >= i.quantity);
@@ -65,6 +98,7 @@ export default function Checkout({
     const [release, setRelease] = useState(false);
     const [cash, setCash] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [checking, check] = useState(false);
     const amount = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
     const [promo, code] = useState("");
     const [applied, apply] = useState<{ key: string; discount: number } | null>(
@@ -89,8 +123,20 @@ export default function Checkout({
         (BigInt(net) * BigInt(rules.tax_bps) + denominator / 2n) / denominator,
     );
     const total = net + (rules.tax_inclusive ? 0 : tax);
+    const change = cash && tendered ? minor(tendered) - total : 0;
+    const blocked =
+        busy ||
+        checking ||
+        !items.length ||
+        !b ||
+        !valid(b) ||
+        missingArea ||
+        (!!promo && !discount && !!b?.promotion) ||
+        !Number.isFinite(change) ||
+        change < 0;
     async function checkCode() {
-        setBusy(true);
+        if (busy || checking) return;
+        check(true);
         say("");
         try {
             const token =
@@ -121,7 +167,7 @@ export default function Checkout({
         } catch (e) {
             say((e as Error).message);
         } finally {
-            setBusy(false);
+            check(false);
         }
     }
     const adjust = (i: Line, n: number) =>
@@ -136,6 +182,35 @@ export default function Checkout({
                       .filter((x) => x.quantity > 0)
                 : [...current, { ...i, quantity: 1 }],
         );
+    function canAdd(i: Line) {
+        const count =
+            items.find((x) => x.variant_id === i.variant_id)?.quantity ?? 0;
+        return (
+            !busy &&
+            (count > 0 || items.length < 40) &&
+            count < Math.min(99, qty(b.id, i.variant_id))
+        );
+    }
+    function scan() {
+        const exact = results.filter(
+            ({ line: i }) =>
+                i.sku.toLowerCase() === query ||
+                i.barcode?.toLowerCase() === query,
+        );
+        if (exact.length !== 1) {
+            announce("Choose a size below or enter a unique SKU or barcode.");
+            return;
+        }
+        const i = exact[0].line;
+        if (!canAdd(i)) {
+            announce("No more of this size can be added.");
+            return;
+        }
+        adjust(i, 1);
+        announce("Added " + i.name + " · " + i.size);
+        setTerm("");
+        show(24);
+    }
     const title = counter ? "Counter sale" : "Checkout";
     if (!b)
         return (
@@ -147,10 +222,35 @@ export default function Checkout({
     return (
         <form
             className="page stack commerce"
-            onSubmit={(e) => {
+            aria-busy={busy}
+            onSubmit={async (e) => {
                 e.preventDefault();
-                if (busy || !valid(b) || !items.length || missingArea) return;
+                if (blocked) return;
                 const data = Object.fromEntries(new FormData(e.currentTarget));
+                if (
+                    counter &&
+                    cash &&
+                    !(await confirmAction({
+                        title:
+                            release && !delivery
+                                ? "Record cash and complete handover?"
+                                : "Record a cash sale?",
+                        message:
+                            "Confirm receipt of " +
+                            money(total) +
+                            " at " +
+                            b.name +
+                            (release && !delivery
+                                ? " and physical handover to " + data.name
+                                : " for " + data.name) +
+                            ".",
+                        action:
+                            release && !delivery
+                                ? "Complete handover"
+                                : "Record cash",
+                    }))
+                )
+                    return;
                 setBusy(true);
                 router.post(
                     counter ? "/desk/counter" : "/checkout",
@@ -170,6 +270,7 @@ export default function Checkout({
                 );
             }}
         >
+            {confirmation}
             <Head title={title} />
             <div className="page-head">
                 <div>
@@ -190,52 +291,74 @@ export default function Checkout({
                     {counter && (
                         <section className="panel stack">
                             <h2>Choose a size</h2>
-                            <input
-                                aria-label="Search catalogue"
-                                placeholder="Search by name, SKU or size"
-                                value={term}
-                                onChange={(e) => setTerm(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter") e.preventDefault();
-                                }}
-                            />
-                            <div className="commerce-list">
-                                {lines
-                                    .filter((i) =>
-                                        (i.name + " " + i.sku + " " + i.size)
-                                            .toLowerCase()
-                                            .includes(
-                                                term.trim().toLowerCase(),
-                                            ),
-                                    )
-                                    .map((i) => (
-                                        <button
-                                            key={i.variant_id}
-                                            type="button"
-                                            className="commerce-item"
-                                            onClick={() => adjust(i, 1)}
-                                            disabled={
-                                                qty(b.id, i.variant_id) <=
-                                                (items.find(
-                                                    (x) =>
-                                                        x.variant_id ===
-                                                        i.variant_id,
-                                                )?.quantity ?? 0)
-                                            }
-                                        >
-                                            <img src={i.image} alt="" />
-                                            <span>
-                                                {i.name} · {i.size}
-                                                <small>
-                                                    {i.sku} /{" "}
-                                                    {qty(b.id, i.variant_id)} in
-                                                    stock
-                                                </small>
-                                            </span>
-                                            <b>{money(i.price)}</b>
-                                            <Plus size={17} />
-                                        </button>
-                                    ))}
+                            <label>
+                                Search catalogue
+                                <input
+                                    type="search"
+                                    aria-label="Search catalogue"
+                                    placeholder="Name, SKU, size or barcode"
+                                    value={term}
+                                    autoComplete="off"
+                                    onChange={(e) => {
+                                        setTerm(e.target.value);
+                                        announce("");
+                                        show(24);
+                                    }}
+                                    onKeyDown={(e) => {
+                                        if (
+                                            e.key === "Enter" &&
+                                            !e.nativeEvent.isComposing
+                                        ) {
+                                            e.preventDefault();
+                                            if (query && !e.repeat) scan();
+                                        }
+                                    }}
+                                />
+                            </label>
+                            <small role="status">
+                                {notice} {results.length} sizes found
+                            </small>
+                            <div
+                                className="commerce-list"
+                                role="region"
+                                aria-label="Available sizes"
+                                tabIndex={0}
+                            >
+                                {results.slice(0, limit).map(({ line: i }) => (
+                                    <button
+                                        key={i.variant_id}
+                                        type="button"
+                                        className="commerce-item"
+                                        onClick={() => adjust(i, 1)}
+                                        disabled={!canAdd(i)}
+                                    >
+                                        <img
+                                            src={i.image}
+                                            {...mediaSource(i.image, "88px")}
+                                            loading="lazy"
+                                            alt=""
+                                        />
+                                        <span>
+                                            {i.name} · {i.size}
+                                            <small>
+                                                {i.sku} /{" "}
+                                                {qty(b.id, i.variant_id)} in
+                                                stock
+                                            </small>
+                                        </span>
+                                        <b>{money(i.price)}</b>
+                                        <Plus size={17} />
+                                    </button>
+                                ))}
+                                {results.length > limit && (
+                                    <button
+                                        className="btn secondary sm"
+                                        type="button"
+                                        onClick={() => show(limit + 24)}
+                                    >
+                                        Show more sizes
+                                    </button>
+                                )}
                             </div>
                         </section>
                     )}
@@ -258,6 +381,7 @@ export default function Checkout({
                                 {"Phone"}
                                 <input
                                     name="phone"
+                                    maxLength={30}
                                     type="tel"
                                     autoComplete="tel"
                                     defaultValue={
@@ -310,6 +434,7 @@ export default function Checkout({
                                 className={
                                     "btn " + (delivery ? "secondary" : "")
                                 }
+                                aria-pressed={!delivery}
                                 disabled={!b.pickup && !counter}
                                 onClick={() => setDelivery(false)}
                             >
@@ -322,7 +447,11 @@ export default function Checkout({
                                     className={
                                         "btn " + (!delivery ? "secondary" : "")
                                     }
-                                    onClick={() => setDelivery(true)}
+                                    aria-pressed={delivery}
+                                    onClick={() => {
+                                        setDelivery(true);
+                                        setRelease(false);
+                                    }}
                                 >
                                     <Truck size={16} />
                                     {"Delivery"} + {money(charge)}
@@ -387,7 +516,11 @@ export default function Checkout({
                     )}
                     {items.map((i) => (
                         <div className="commerce-item" key={i.variant_id}>
-                            <img src={i.image} alt="" />
+                            <img
+                                src={i.image}
+                                {...mediaSource(i.image, "88px")}
+                                alt=""
+                            />
                             <div>
                                 {i.name}
                                 <small>
@@ -444,6 +577,7 @@ export default function Checkout({
                             <label>
                                 Promotion code
                                 <input
+                                    autoComplete="off"
                                     value={promo}
                                     onChange={(e) => {
                                         code(e.target.value);
@@ -456,6 +590,7 @@ export default function Checkout({
                                 type="button"
                                 disabled={
                                     !promo ||
+                                    checking ||
                                     busy ||
                                     !items.length ||
                                     missingArea
@@ -463,7 +598,7 @@ export default function Checkout({
                                 className="btn secondary sm"
                                 onClick={checkCode}
                             >
-                                Apply code
+                                {checking ? "Checking code…" : "Apply code"}
                             </button>
                             {feedback && (
                                 <p role="alert" className="error">
@@ -489,7 +624,7 @@ export default function Checkout({
                     )}
                     <div className="between commerce-total">
                         <span>{"Total"}</span>
-                        <strong>{money(total)}</strong>
+                        <strong aria-live="polite">{money(total)}</strong>
                     </div>
                     {!valid(b) && (
                         <p className="error">
@@ -505,12 +640,40 @@ export default function Checkout({
                                     <input
                                         type="checkbox"
                                         checked={cash}
-                                        onChange={(e) =>
-                                            setCash(e.target.checked)
-                                        }
+                                        onChange={(e) => {
+                                            setCash(e.target.checked);
+                                            setRelease(false);
+                                            tender("");
+                                        }}
                                     />
                                     Full cash amount received now
                                 </label>
+                                {cash && (
+                                    <>
+                                        <label>
+                                            Cash tendered ({brand.currency},
+                                            optional)
+                                            <input
+                                                type="number"
+                                                inputMode="decimal"
+                                                min="0"
+                                                step={step()}
+                                                value={tendered}
+                                                onChange={(e) =>
+                                                    tender(e.target.value)
+                                                }
+                                            />
+                                        </label>
+                                        {tendered && (
+                                            <p role="status">
+                                                {change >= 0
+                                                    ? "Change due · " +
+                                                      money(change)
+                                                    : "Collect the full cash amount before recording this sale."}
+                                            </p>
+                                        )}
+                                    </>
+                                )}
                                 {cash &&
                                     !delivery &&
                                     can("orders.handover") && (
@@ -552,16 +715,7 @@ export default function Checkout({
                             <p>{brand.policies}</p>
                         </details>
                     )}
-                    <button
-                        className="btn"
-                        disabled={
-                            busy ||
-                            !items.length ||
-                            !valid(b) ||
-                            missingArea ||
-                            (!!promo && !discount && b.promotion)
-                        }
-                    >
+                    <button className="btn" disabled={blocked}>
                         <Check size={16} />
                         {busy
                             ? "Saving…"

@@ -53,7 +53,7 @@ function DeskSearch() {
     if (!searchOrders && !searchCustomers) return null;
     return (
         <form
-            className="row"
+            className="row desk-search"
             role="search"
             onSubmit={(e) => {
                 e.preventDefault();
@@ -61,29 +61,34 @@ function DeskSearch() {
             }}
         >
             {searchOrders && searchCustomers && (
-                <select
-                    aria-label="Search in"
-                    style={{ width: "auto" }}
-                    value={kind}
-                    onChange={(e) => setKind(e.target.value)}
-                >
-                    <option value="orders">Orders</option>
-                    <option value="customers">Customers</option>
-                </select>
+                <label>
+                    Search in
+                    <select
+                        aria-label="Search in"
+                        style={{ width: "auto" }}
+                        value={kind}
+                        onChange={(e) => setKind(e.target.value)}
+                    >
+                        <option value="orders">Orders</option>
+                        <option value="customers">Customers</option>
+                    </select>
+                </label>
             )}
-            <input
-                style={{ flex: "1 1 220px" }}
-                type="search"
-                aria-label={"Find " + kind}
-                maxLength={120}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder={
-                    kind === "orders"
-                        ? "Order or job number, name or phone"
-                        : "Name, phone or email"
-                }
-            />
+            <label style={{ flex: "1 1 220px" }}>
+                Find {kind}
+                <input
+                    type="search"
+                    aria-label={"Find " + kind}
+                    maxLength={120}
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder={
+                        kind === "orders"
+                            ? "Order or job number, name or phone"
+                            : "Name, phone or email"
+                    }
+                />
+            </label>
             <button className="btn secondary" type="submit">
                 <Search size={17} />
                 Search

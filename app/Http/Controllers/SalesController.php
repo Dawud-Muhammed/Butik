@@ -70,7 +70,7 @@ class SalesController extends Controller
         if ($staff) {
             $lines = DB::table('variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
                 ->where('v.active', true)->where('p.status', 'published')->where('p.category', '!=', 'tailoring')
-                ->orderBy('p.name')->get(['v.id as variant_id', 'v.sku', 'v.size', 'v.price', 'p.name', 'p.image']);
+                ->orderBy('p.name')->orderBy('v.id')->get(['v.id as variant_id', 'v.sku', 'v.barcode', 'v.size', 'v.price', 'p.name', 'p.image']);
         } else {
             $r->validate(['items' => 'required|string|max:1000']);
             $lines = Sales::items($r->items);
@@ -181,13 +181,15 @@ class SalesController extends Controller
                 Phone::orWhereMatches($s, $search);
             });
         }
-        $rows = $q->select('id', 'branch_id', 'number', 'name', 'kind', 'total', 'paid', 'refunded', 'status', 'created_at', 'cancellation', 'tailor_ref', 'receipt_header')
+        $rows = $q->select('id', 'branch_id', 'number', 'name', 'kind', 'total', 'paid', 'refunded', 'status', 'created_at', 'cancellation', 'tailor_ref', 'receipt_header', 'expires_at')
             ->selectRaw("(payment_help is not null or exists(select 1 from payments where order_id=orders.id and status in ('submitted','review'))) as needs_review")
             ->selectRaw("exists(select 1 from refunds where order_id=orders.id and status in ('requested','approved')) as needs_refund")
             ->orderByDesc('updated_at')->paginate(20)->withQueryString();
 
         $rows->through(function ($o) {
-            $o->receipt_header = Sales::terms($o);
+            $o->receipt_header = array_intersect_key(Sales::terms($o), array_flip([
+                'currency', 'precision', 'symbol', 'placement', 'decimal', 'group', 'timezone', 'clock', 'date_order',
+            ]));
 
             return $o;
         });

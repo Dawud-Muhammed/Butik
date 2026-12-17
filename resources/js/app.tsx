@@ -6,7 +6,7 @@ import {
     usePage,
 } from "@inertiajs/react";
 import { createRoot } from "react-dom/client";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
     Menu,
     Heart,
@@ -37,10 +37,14 @@ import {
     Layers,
     type LucideIcon,
 } from "lucide-react";
-import { bag, useShop, configure } from "./shared";
+import { bag, useShop, configure, storeKey } from "./shared";
 import "@fontsource-variable/dm-sans/index.css";
 import "@fontsource-variable/bodoni-moda/index.css";
-import { Mark } from "./ProductCard";
+import "@fontsource-variable/bodoni-moda/wght-italic.css";
+import "../css/theme.css";
+import { brandStyle, reconcileAppearance } from "./theme";
+import { Mark } from "./BrandMark";
+import { ensureHistoryStorage } from "./session";
 import DiscoveryHead from "./DiscoveryHead";
 import "../css/app.css";
 
@@ -74,14 +78,70 @@ function Inbox() {
         </Link>
     );
 }
+function useDrawer(open: boolean, close: () => void) {
+    const panel = useRef<HTMLElement>(null);
+    useEffect(() => {
+        if (!open || !panel.current) return;
+        const box = panel.current;
+        const origin = document.activeElement;
+        const actions = () =>
+            Array.from(
+                box.querySelectorAll<HTMLElement>(
+                    "a[href],button:not(:disabled),input",
+                ),
+            ).filter((el) => el.getClientRects().length);
+        actions()[0]?.focus();
+        function key(e: KeyboardEvent) {
+            if (e.key === "Escape") {
+                e.preventDefault();
+                close();
+            }
+            if (e.key !== "Tab") return;
+            const items = actions(),
+                first = items[0],
+                last = items.at(-1);
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last?.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first?.focus();
+            }
+        }
+        const viewport = matchMedia(
+            box.tagName === "ASIDE"
+                ? "(max-width:1024px)"
+                : "(max-width:800px)",
+        );
+        function resize() {
+            if (!viewport.matches) close();
+        }
+        viewport.addEventListener("change", resize);
+        box.addEventListener("keydown", key);
+        return () => {
+            viewport.removeEventListener("change", resize);
+            box.removeEventListener("keydown", key);
+            if (origin instanceof HTMLElement)
+                origin.focus({ preventScroll: true });
+        };
+    }, [open]);
+    return panel;
+}
 function StoreHeader({ home }: { home: boolean }) {
     const { url } = usePage();
     const { user, brand } = useShop();
     const [menu, setMenu] = useState(false),
         [search, setSearch] = useState(false);
-    const [count, update] = useState(0);
+    const drawer = useDrawer(menu, () => setMenu(false));
+    const searchButton = useRef<HTMLButtonElement>(null);
+    const [count, update] = useState(() =>
+        bag().reduce((a, b) => a + b.qty, 0),
+    );
     useEffect(() => {
-        const fn = () => update(bag().reduce((a, b) => a + b.qty, 0));
+        const fn = (event?: StorageEvent) => {
+            if (!event?.key || event.key === storeKey("bag"))
+                update(bag().reduce((a, b) => a + b.qty, 0));
+        };
         fn();
         window.addEventListener("storage", fn);
         setMenu(false);
@@ -101,6 +161,7 @@ function StoreHeader({ home }: { home: boolean }) {
                 className={"shop-nav " + (home ? "over" : "")}
                 onKeyDown={(e) => {
                     if (e.key === "Escape") {
+                        if (search) searchButton.current?.focus();
                         setMenu(false);
                         setSearch(false);
                     }
@@ -118,14 +179,22 @@ function StoreHeader({ home }: { home: boolean }) {
                     {menu ? <X /> : <Menu />}
                 </button>
                 <Wordmark />
-                <nav className={menu ? "open" : ""}>
+                <nav
+                    ref={drawer}
+                    aria-label="Shop"
+                    className={menu ? "open" : ""}
+                >
                     {links.map(([href, label]) => (
                         <Link
                             key={href}
                             onClick={() => setMenu(false)}
                             href={href}
+                            aria-current={
+                                url.split("?")[0] === href ? "page" : undefined
+                            }
                             className={
-                                url === href || (home && href === "/collection")
+                                url.split("?")[0] === href ||
+                                (home && href === "/collection")
                                     ? "chosen"
                                     : ""
                             }
@@ -143,6 +212,7 @@ function StoreHeader({ home }: { home: boolean }) {
                 <div className="shop-icons">
                     <button
                         className="icn"
+                        ref={searchButton}
                         aria-label="Search"
                         aria-expanded={search}
                         onClick={() => {
@@ -168,7 +238,9 @@ function StoreHeader({ home }: { home: boolean }) {
                     </Link>
                     <Link href="/bag" className="icn" aria-label="Shopping bag">
                         <ShoppingBag />
-                        {count > 0 && <sup>{count}</sup>}
+                        {count > 0 && (
+                            <sup aria-label={count + " items"}>{count}</sup>
+                        )}
                     </Link>
                 </div>
                 {search && (
@@ -185,13 +257,16 @@ function StoreHeader({ home }: { home: boolean }) {
                             });
                         }}
                     >
-                        <input
-                            name="q"
-                            type="search"
-                            autoFocus
-                            placeholder="Search suits, shoes, colors…"
-                            aria-label="Search collection"
-                        />
+                        <label>
+                            Search collection
+                            <input
+                                name="q"
+                                type="search"
+                                autoFocus
+                                placeholder="Search suits, shoes, colors…"
+                                aria-label="Search collection"
+                            />
+                        </label>
                         <button className="btn">{"Search"}</button>
                     </form>
                 )}
@@ -282,7 +357,20 @@ function DeskLayout({ children }: { children: ReactNode }) {
     const { user, can, branch, branches } = useShop(),
         { url } = usePage();
     const [menu, open] = useState(false);
-    useEffect(() => open(false), [url]);
+    const drawer = useDrawer(menu, () => open(false));
+    const [query, search] = useState("");
+    const section = entries.find(
+        ([path]) => path && url.split(/[/?]/)[2] === path,
+    )?.[1];
+    const allowed = entries.filter(
+        ([, title, , perm]) =>
+            (!perm || perm.split(" ").some(can)) &&
+            title.toLowerCase().includes(query.toLowerCase().trim()),
+    );
+    useEffect(() => {
+        open(false);
+        search("");
+    }, [url]);
     return (
         <div className="workspace">
             {menu && (
@@ -292,33 +380,51 @@ function DeskLayout({ children }: { children: ReactNode }) {
                     onClick={() => open(false)}
                 />
             )}
-            <aside className={"side " + (menu ? "show" : "")}>
+            <aside ref={drawer} className={"side " + (menu ? "show" : "")}>
                 <Wordmark desk />
-                <nav>
-                    {entries
-                        .filter(
-                            ([, , , perm]) =>
-                                !perm || perm.split(" ").some(can),
-                        )
-                        .map(([path, title, Icon]) => {
-                            const href = path ? "/desk/" + path : "/desk";
-                            return (
-                                <Link
-                                    href={href}
-                                    key={path}
-                                    className={
-                                        url.split("?")[0] === href ||
-                                        (path && url.startsWith(href + "/"))
-                                            ? "active"
-                                            : ""
-                                    }
-                                    onClick={() => open(false)}
-                                >
-                                    <Icon size={17} />
-                                    {title}
-                                </Link>
-                            );
-                        })}
+                <button
+                    className="icn mobile close-side"
+                    aria-label="Close navigation"
+                    onClick={() => open(false)}
+                >
+                    <X />
+                </button>
+                <label className="menu-search">
+                    Find a workspace
+                    <input
+                        type="search"
+                        value={query}
+                        onChange={(e) => search(e.target.value)}
+                    />
+                </label>
+                <nav aria-label="Staff">
+                    {!allowed.length && (
+                        <span role="status">No matching pages.</span>
+                    )}
+                    {allowed.map(([path, title, Icon]) => {
+                        const href = path ? "/desk/" + path : "/desk";
+                        return (
+                            <Link
+                                href={href}
+                                key={path}
+                                aria-current={
+                                    url.split("?")[0] === href
+                                        ? "page"
+                                        : undefined
+                                }
+                                className={
+                                    url.split("?")[0] === href ||
+                                    (path && url.startsWith(href + "/"))
+                                        ? "active"
+                                        : ""
+                                }
+                                onClick={() => open(false)}
+                            >
+                                <Icon size={17} />
+                                {title}
+                            </Link>
+                        );
+                    })}
                 </nav>
                 <Link href="/">
                     <Store size={17} />
@@ -330,6 +436,7 @@ function DeskLayout({ children }: { children: ReactNode }) {
                 <header className="desk-nav">
                     <button
                         className="icn mobile"
+                        aria-expanded={menu}
                         onClick={() => open(true)}
                         aria-label="Menu"
                     >
@@ -369,6 +476,12 @@ function DeskLayout({ children }: { children: ReactNode }) {
                         <Logout />
                     </div>
                 </header>
+                {section && (
+                    <nav aria-label="Breadcrumb" className="breadcrumb">
+                        <Link href="/desk">Overview</Link> /{" "}
+                        <span>{section}</span>
+                    </nav>
+                )}
                 {children}
             </div>
         </div>
@@ -394,15 +507,25 @@ function Flash() {
         };
     }, []);
     useEffect(() => {
-        const nodes: HTMLElement[] = [];
+        const cleanup: (() => void)[] = [];
+        let first: HTMLElement | undefined;
         for (const [field, error] of Object.entries(errors)) {
-            const input = document.querySelector<HTMLElement>(
-                `[name="${CSS.escape(field)}"]`,
-            );
+            const input =
+                document.querySelector<HTMLElement>(
+                    `[name="${CSS.escape(field)}"]`,
+                ) ?? document.getElementById("field-" + field);
+            if (!input || !error || !input.closest("form")) continue;
+            first ??= input;
             if (
-                !input ||
-                !error ||
-                !input.closest("form") ||
+                document.getElementById("error-" + field) ||
+                input
+                    .getAttribute("aria-describedby")
+                    ?.split(/\s+/)
+                    .some((id) =>
+                        document
+                            .getElementById(id)
+                            ?.classList.contains("field-error"),
+                    ) ||
                 input.closest("label")?.querySelector(".error")
             )
                 continue;
@@ -413,19 +536,14 @@ function Flash() {
             input.setAttribute("aria-invalid", "true");
             input.setAttribute("aria-errormessage", note.id);
             input.after(note);
-            nodes.push(input);
-        }
-        nodes[0]?.focus();
-        return () =>
-            nodes.forEach((input) => {
-                document
-                    .getElementById(
-                        input.getAttribute("aria-errormessage") ?? "",
-                    )
-                    ?.remove();
+            cleanup.push(() => {
+                note.remove();
                 input.removeAttribute("aria-invalid");
                 input.removeAttribute("aria-errormessage");
             });
+        }
+        first?.focus();
+        return () => cleanup.forEach((remove) => remove());
     }, [errors]);
     const message =
         Object.values(errors).filter(Boolean).join(" ") ||
@@ -473,7 +591,7 @@ function Flash() {
     );
 }
 function Shell({ children }: { children: ReactNode }) {
-    const { user, brand, branch } = useShop(),
+    const { user, brand, branch, appearance, products, view } = useShop(),
         { url, component } = usePage();
     configure(brand);
     const path = url.split("?")[0];
@@ -482,20 +600,29 @@ function Shell({ children }: { children: ReactNode }) {
         (user &&
             user.kind !== "customer" &&
             ["/profile", "/inbox"].includes(path));
-    useEffect(() => {
+    useLayoutEffect(() => {
+        reconcileAppearance(
+            appearance,
+            view === "home" && Array.isArray(products) ? products : undefined,
+        );
+    }, [appearance, products, view]);
+    useLayoutEffect(() => {
         const root = document.documentElement;
-        for (const [name, value] of Object.entries({
-            champagne: brand.accent,
-            ink: brand.ink,
-            paper: brand.paper,
-            "card-radius": brand.card_radius + "px",
-        }))
-            root.style.setProperty("--" + name, value);
+        for (const [name, value] of Object.entries(brandStyle(brand)))
+            root.style.setProperty(name, String(value));
         root.dataset.type = brand.typography;
         const icon =
             document.querySelector<HTMLLinkElement>('link[rel="icon"]');
         if (icon) icon.href = brand.icon || "/mark.svg";
         return router.on("before", ({ detail: { visit } }) => {
+            if (visit.url.origin !== location.origin) return;
+            if (visit.method === "get" && visit.url.pathname === "/bag") {
+                const lines = bag();
+                if (lines.length <= 200)
+                    visit.headers["X-Butik-Bag"] ??= lines
+                        .map((l) => l.id)
+                        .join(",");
+            }
             if (visit.method !== "get")
                 visit.headers["X-Butik-Currency"] =
                     `${brand.currency}.${brand.precision}`;
@@ -525,6 +652,7 @@ function Shell({ children }: { children: ReactNode }) {
     );
 }
 const pages = import.meta.glob<any>("./pages/**/*.tsx");
+ensureHistoryStorage();
 createInertiaApp({
     resolve: async (name) => {
         const mod = await pages["./pages/" + name + ".tsx"]();
@@ -532,5 +660,5 @@ createInertiaApp({
         return mod.default;
     },
     setup: ({ el, App, props }) => createRoot(el).render(<App {...props} />),
-    progress: { color: "#c4a164", showSpinner: false },
+    progress: { color: "var(--accent)", delay: 0, showSpinner: false },
 });

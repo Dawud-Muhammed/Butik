@@ -1,7 +1,4 @@
 .rp-page {
-    --rp-line: #dddcd7;
-    --rp-gold: #91652d;
-    --rp-navy: var(--ink);
     min-width: 0;
 }
 .rp-page .page-head {
@@ -16,7 +13,7 @@
     flex-shrink: 0;
 }
 .rp-export[aria-disabled="true"] {
-    opacity: 0.5;
+    color: var(--disabled);
     cursor: default;
 }
 .rp-navigation {
@@ -33,14 +30,14 @@
 }
 .rp-groups {
     column-gap: clamp(14px, 3vw, 36px);
-    border-bottom: 1px solid var(--rp-line);
+    border-bottom: 1px solid var(--line);
 }
 .rp-groups a,
 .rp-links a,
 .rp-presets button {
     text-decoration: none;
     font-weight: 600;
-    color: #525763;
+    color: var(--muted);
     line-height: 1.45;
 }
 .rp-groups a {
@@ -50,8 +47,8 @@
 }
 .rp-groups a[aria-current],
 .rp-groups a:hover {
-    color: var(--rp-navy);
-    border-color: var(--rp-gold);
+    color: var(--ink);
+    border-color: var(--accent);
 }
 .rp-links a,
 .rp-presets button {
@@ -60,21 +57,25 @@
     border-radius: 6px;
 }
 .rp-links a {
-    border: 1px solid var(--rp-line);
-    background: white;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    border-color: var(--edge);
 }
 .rp-links a[aria-current],
 .rp-links a:hover {
-    border-color: var(--rp-navy);
-    background: var(--rp-navy);
-    color: white;
+    border-color: var(--accent);
+    background: var(--selected);
+    color: var(--ink);
 }
 .rp-summary {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    background: var(--rp-navy);
-    color: white;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-top-color: var(--edge);
+    box-shadow: var(--depth);
     border-radius: 13px;
     padding: 23px 0;
 }
@@ -86,10 +87,10 @@
     align-content: start;
 }
 .rp-summary > div + div {
-    border-left: 1px solid #ffffff30;
+    border-left: 1px solid var(--line);
 }
 .rp-summary span {
-    color: #e2d6bf;
+    color: var(--muted);
     font-size: 0.79rem;
     font-weight: 600;
     line-height: 1.45;
@@ -114,14 +115,14 @@
 }
 .rp-presets button {
     cursor: pointer;
-    color: #595850;
+    color: var(--muted);
     border: 1px solid transparent;
     background: transparent;
 }
 .rp-presets button[aria-pressed="true"],
 .rp-presets button:hover {
-    color: #76511c;
-    background: #f7efdf;
+    color: var(--ink);
+    background: var(--selected);
 }
 .rp-fields {
     display: flex;
@@ -135,7 +136,7 @@
 }
 .rp-fields select,
 .rp-fields input {
-    font-size: 0.88rem;
+    font-size: 16px;
     width: 100%;
     min-width: 0;
     height: 43px;
@@ -151,7 +152,7 @@
     top: 50%;
     left: 10px;
     transform: translateY(-50%);
-    color: #696d78;
+    color: var(--muted);
 }
 .rp-search input {
     padding-left: 34px;
@@ -180,7 +181,7 @@
 }
 .rp-results table {
     width: 100%;
-    font-size: 0.84rem;
+    font-size: 0.94rem;
     font-variant-numeric: tabular-nums;
 }
 .rp-results th {
@@ -212,22 +213,22 @@
 .rp-results .badge[data-state="overdue"],
 .rp-results .badge[data-state="late"],
 .rp-results .badge[data-state="discrepancy"] {
-    background: #fbe8df;
-    color: #853619;
+    background: var(--warning-bg);
+    color: var(--warning);
 }
 .rp-results .badge[data-state="on time"],
 .rp-results .badge[data-state="completed"],
 .rp-results .badge[data-state="balanced"] {
-    background: #e5f1eb;
-    color: #185734;
+    background: var(--success-bg);
+    color: var(--success);
 }
 .rp-results tbody tr:hover {
-    background: #faf9f5;
+    background: var(--selected);
 }
 .rp-details summary {
     cursor: pointer;
     font-weight: 600;
-    color: var(--rp-gold);
+    color: var(--accent);
     white-space: nowrap;
 }
 .rp-details dl {
@@ -246,10 +247,10 @@
 .rp-empty {
     text-align: center;
     padding: 36px 20px 46px;
-    border-top: 1px solid var(--rp-line);
+    border-top: 1px solid var(--line);
 }
 .rp-empty svg {
-    color: var(--rp-gold);
+    color: var(--accent);
     margin-bottom: 10px;
 }
 .rp-empty p {
@@ -287,5 +288,33 @@
     .rp-table-head,
     .rp-pagination {
         padding: 14px;
+    }
+}
+.rp-presets button[aria-pressed="true"],
+.rp-links a[aria-current] {
+    box-shadow: inset 0 -2px var(--accent);
+    border-color: var(--edge);
+}
+@media (pointer: coarse) {
+    .rp-groups a,
+    .rp-presets button,
+    .rp-links a {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+    }
+}
+@media print {
+    .rp-page
+        :is(.rp-navigation, .rp-pagination, .rp-actions, .rp-presets, form) {
+        display: none !important;
+    }
+}
+.rp-print {
+    display: none;
+}
+@media print {
+    .rp-print {
+        display: block;
     }
 }

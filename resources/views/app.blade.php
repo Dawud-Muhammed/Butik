@@ -8,7 +8,7 @@
         $brand = $props['brand'];
         $seo = $props['seo'] ?? null;
     @endphp
-    <meta name="theme-color" content="{{ $brand['ink'] }}">
+    @include('theme')
     <link rel="icon" href="{{ $brand['icon'] ?: '/mark.svg' }}">
     <title inertia>{{ $seo['title'] ?? $props['heading'] ?? $brand['name'] }}</title>
     @if($seo)
@@ -17,11 +17,7 @@
             <meta {{ str_starts_with($name, 'og:') ? 'property' : 'name' }}="{{ $name }}" content="{{ $value }}" inertia="{{ $name }}">
         @endforeach
         <script type="application/ld+json" inertia="facts">{!! json_encode($seo['json'], JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) !!}</script>
-        @if(($props['view'] ?? '') === 'home' && is_file(public_path('showroom/looks/black-gold.webp')) && collect($props['looks'])->contains('image', '/showroom/looks/black-gold.png'))
-            <link rel="preload" as="image" href="/showroom/looks/black-gold.webp"
-                  imagesrcset="/showroom/looks/black-gold-sm.webp 480w, /showroom/looks/black-gold.webp 960w"
-                  imagesizes="(max-width: 700px) 80vw, 48vw" fetchpriority="high">
-        @endif
+
     @else
         <meta name="robots" content="noindex,nofollow" inertia="robots">
     @endif

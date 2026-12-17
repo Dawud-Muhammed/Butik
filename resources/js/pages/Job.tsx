@@ -1,3 +1,4 @@
+import { useConfirmation } from "../SharedControls";
 import { Link, Head } from "@inertiajs/react";
 import { ArrowLeft, Printer, CheckCircle2, Circle } from "lucide-react";
 import { useState } from "react";
@@ -18,6 +19,7 @@ import {
 function Measure({ versions = [], fields, job, active }: Row) {
     const { can } = useShop();
     const prev = versions[0];
+    const [ask, confirmation] = useConfirmation();
     const data = prev?.data;
     const [unit, setUnit] = useState(data?.unit ?? region().units);
     const edit =
@@ -38,6 +40,7 @@ function Measure({ versions = [], fields, job, active }: Row) {
             }
             open={!prev && edit}
         >
+            {confirmation}
             {edit && !prev && job.user_id && can("measurements.history") && (
                 <details className="wm-noprint">
                     <summary>Recheck a previous suit</summary>
@@ -60,18 +63,29 @@ function Measure({ versions = [], fields, job, active }: Row) {
                     </summary>
                     <div className="wm-inner">
                         <Post action="measure" button="Save measurements">
+                            <p className="muted">
+                                Enter measurements in {unit}. Leave unknown
+                                readings blank. Fields marked * are required.
+                            </p>
                             <label>
                                 Unit
                                 <select
                                     name="unit"
                                     value={unit}
-                                    onChange={(e) => {
+                                    onChange={async (e) => {
+                                        const next = e.target.value;
                                         if (
-                                            window.confirm(
-                                                "Reload the last saved measurements in this unit? Unsaved readings will be cleared.",
-                                            )
+                                            await ask({
+                                                title: "Change measurement unit?",
+                                                message:
+                                                    "Unsaved readings will be cleared. Saved measurements will be displayed in " +
+                                                    next +
+                                                    ".",
+                                                action: "Reload readings",
+                                                danger: true,
+                                            })
                                         )
-                                            setUnit(e.target.value);
+                                            setUnit(next);
                                     }}
                                 >
                                     <option value="cm">Centimetres</option>
@@ -261,7 +275,7 @@ function Plan({
     return (
         <Fold
             title="Schedule & assignments"
-            sub={job.due_date ?? "Unscheduled"}
+            sub={job.due_date ? stamp(job.due_date) : "Unscheduled"}
         >
             <p>Measurer · {team[job.measurer_id]}</p>
             {job.staff_id && (
@@ -271,14 +285,16 @@ function Plan({
                         {team[job.inspector_id]}
                     </p>
                     <p>
-                        {job.start_date} – {job.due_date} · {job.hours} hours{" "}
+                        {stamp(job.start_date)} – {stamp(job.due_date)} ·{" "}
+                        {job.hours} hours{" "}
                         {job.original_due_date &&
-                            " · Original promise " + job.original_due_date}
+                            " · Original promise " +
+                                stamp(job.original_due_date)}
                     </p>
                     <div className="row">
                         {allocations.map((a: Row) => (
                             <span className="badge" key={a.id}>
-                                {a.day} · {a.hours} h
+                                {stamp(a.day)} · {a.hours} h
                             </span>
                         ))}
                     </div>
@@ -529,7 +545,12 @@ function Quote({ job, active, quotes = [], settings }: Row) {
                     {q.total && (
                         <>
                             <p>
-                                Due {q.details.due_date} · Deposit{" "}
+                                Due{" "}
+                                {stamp(
+                                    q.details.due_date,
+                                    q.details.terms_at_issue,
+                                )}{" "}
+                                · Deposit{" "}
                                 {money(q.deposit, q.details?.terms_at_issue)}
                             </p>
                             <p>{q.details.terms}</p>
@@ -793,7 +814,7 @@ function Production({ job, pieces, bill, today, active }: Row) {
                             {p.stage === "fitting" &&
                                 !!p.fittings_approved &&
                                 " · " + p.fittings_approved + " approved"}
-                            {p.due_date && " · " + p.due_date}
+                            {p.due_date && " · " + stamp(p.due_date)}
                         </p>
                         {active && (
                             <Step
@@ -832,7 +853,7 @@ function CuttingTicket({ job, pieces, versions = [], quotes = [], team }: Row) {
             </h2>
             <p>
                 {job.wearer} · {team[job.staff_id] ?? "Unassigned"} · Due{" "}
-                {job.due_date ?? "unconfirmed"}
+                {job.due_date ? stamp(job.due_date) : "unconfirmed"}
             </p>
             <p>{pieces.map((g: Row) => g.kind).join(" · ")}</p>
             {q && (
@@ -941,12 +962,14 @@ export default function Job(props: Row) {
                     </div>
                     <div>
                         <p>Due date</p>
-                        <strong>{job.due_date ?? "Unscheduled"}</strong>
+                        <strong>
+                            {job.due_date ? stamp(job.due_date) : "Unscheduled"}
+                        </strong>
                     </div>
                     {job.event_date && (
                         <div>
                             <p>Event</p>
-                            <strong>{job.event_date}</strong>
+                            <strong>{stamp(job.event_date)}</strong>
                         </div>
                     )}
                     {bill && (
@@ -990,6 +1013,16 @@ export default function Job(props: Row) {
                         customer.
                     </p>
                 )}
+                {active &&
+                    job.due_date &&
+                    today <= job.due_date &&
+                    Number(new Date(job.due_date)) - Number(new Date(today)) <=
+                        2 * 86400000 && (
+                        <p className="wm-warning">
+                            Due {stamp(job.due_date)}. Check remaining fittings
+                            and inspection before promising collection.
+                        </p>
+                    )}
                 {bill?.cancellation && (
                     <p className="error">
                         Cancellation requested. Review with the customer before

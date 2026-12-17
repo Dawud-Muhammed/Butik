@@ -20,8 +20,15 @@ async function inspect(p, name, selector = "body") {
             await document.fonts.ready;
             await Promise.all(
                 [...document.images]
-                    .filter((i) => i.getBoundingClientRect().top < innerHeight)
-                    .map((i) => i.decode().catch(() => {})),
+                    .filter(
+                        (i) =>
+                            i.getClientRects().length &&
+                            i.getBoundingClientRect().top < innerHeight,
+                    )
+                    .map((i) => {
+                        i.loading = "eager";
+                        return i.decode().catch(() => {});
+                    }),
             );
         });
         await p.waitForTimeout(70);

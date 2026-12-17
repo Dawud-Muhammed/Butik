@@ -52,6 +52,7 @@ class IdentityController extends Controller
             return redirect('/desk');
         }
 
+        $request->session()->put('appearance.transfer', true);
         $saved = DB::table('products')->whereIn('id', $request->session()->pull('wishlist', []))->pluck('id');
         DB::table('saved_products')->insertOrIgnore($saved->map(fn ($id) => ['product_id' => $id, 'user_id' => $user->id])->all());
 
@@ -200,6 +201,7 @@ class IdentityController extends Controller
         $staff = $request->user()->kind !== 'customer';
         Auth::logout();
         $request->session()->invalidate();
+        Inertia::clearHistory();
         $request->session()->regenerateToken();
 
         return redirect($staff ? '/staff/login' : '/');

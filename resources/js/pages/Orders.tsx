@@ -1,6 +1,6 @@
 import { Head, Link, router } from "@inertiajs/react";
 import { ArrowUpRight, Plus } from "lucide-react";
-import { money, useShop } from "../shared";
+import { money, useShop, localDate } from "../shared";
 import "../../css/commerce.css";
 export default function Orders({ staff, locations, rows, filters }: any) {
     const { can, branch } = useShop();
@@ -48,7 +48,13 @@ export default function Orders({ staff, locations, rows, filters }: any) {
                         <Link
                             key={label}
                             href={base + url}
-                            className="btn sm secondary"
+                            aria-current={
+                                location.search === url ? "page" : undefined
+                            }
+                            className={
+                                "btn sm " +
+                                (location.search === url ? "" : "secondary")
+                            }
                         >
                             {label}
                         </Link>
@@ -65,53 +71,69 @@ export default function Orders({ staff, locations, rows, filters }: any) {
                     );
                 }}
             >
-                <input
-                    aria-label="Search orders"
-                    name="q"
-                    placeholder={
-                        staff
-                            ? "Name, phone, order or job number"
-                            : "Search orders"
-                    }
-                    defaultValue={filters.q}
-                />
+                <label>
+                    Search orders
+                    <input
+                        type="search"
+                        maxLength={120}
+                        aria-label="Search orders"
+                        name="q"
+                        placeholder={
+                            staff
+                                ? "Name, phone, order or job number"
+                                : "Search orders"
+                        }
+                        defaultValue={filters.q}
+                    />
+                </label>
+                {["review", "cancel", "refund"].map((key) =>
+                    filters[key] === "1" ? (
+                        <input key={key} type="hidden" name={key} value="1" />
+                    ) : null,
+                )}
                 {!staff && locations.length > 1 && (
+                    <label>
+                        Branch
+                        <select
+                            name="branch"
+                            aria-label="Branch"
+                            defaultValue={filters.branch}
+                        >
+                            <option value="">Every branch</option>
+                            {locations.map((p: any) => (
+                                <option value={p.id} key={p.id}>
+                                    {p.name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                )}
+                <label>
+                    Status
                     <select
-                        name="branch"
-                        aria-label="Branch"
-                        defaultValue={filters.branch}
+                        name="status"
+                        aria-label="Status"
+                        defaultValue={filters.status}
                     >
-                        <option value="">Every branch</option>
-                        {locations.map((p: any) => (
-                            <option value={p.id} key={p.id}>
-                                {p.name}
+                        <option value="">Any status</option>
+                        {[
+                            "requested",
+                            "quoted",
+                            "accepted",
+                            "confirmed",
+                            "preparing",
+                            "ready",
+                            "completed",
+                            "rejected",
+                            "cancelled",
+                            "expired",
+                        ].map((s) => (
+                            <option key={s} value={s}>
+                                {s[0].toUpperCase() + s.slice(1)}
                             </option>
                         ))}
                     </select>
-                )}
-                <select
-                    name="status"
-                    aria-label="Status"
-                    defaultValue={filters.status}
-                >
-                    <option value="">Any status</option>
-                    {[
-                        "requested",
-                        "quoted",
-                        "accepted",
-                        "confirmed",
-                        "preparing",
-                        "ready",
-                        "completed",
-                        "rejected",
-                        "cancelled",
-                        "expired",
-                    ].map((s) => (
-                        <option key={s} value={s}>
-                            {s[0].toUpperCase() + s.slice(1)}
-                        </option>
-                    ))}
-                </select>
+                </label>
                 <button className="btn">Search</button>
             </form>
             <section className="panel">
@@ -135,8 +157,12 @@ export default function Orders({ staff, locations, rows, filters }: any) {
                         <div>
                             <strong>{o.number}</strong>
                             <small>
-                                {o.created_at.slice(0, 10)} ·{" "}
-                                {o.tailor_ref || o.kind}
+                                {localDate(
+                                    o.created_at,
+                                    o.receipt_header,
+                                    false,
+                                )}{" "}
+                                · {o.tailor_ref || o.kind}
                             </small>
                         </div>
                         <div>
@@ -160,7 +186,37 @@ export default function Orders({ staff, locations, rows, filters }: any) {
                             </small>
                         </div>
                         <span className="badge">{o.status}</span>
-                        <strong>{money(o.total, o.receipt_header)}</strong>
+                        <strong>
+                            {money(o.total, o.receipt_header)}
+                            {o.refunded > 0 && (
+                                <small>
+                                    Refunded{" "}
+                                    {money(o.refunded, o.receipt_header)}
+                                </small>
+                            )}
+                            {o.paid < o.total &&
+                                ![
+                                    "cancelled",
+                                    "rejected",
+                                    "expired",
+                                    "completed",
+                                ].includes(o.status) && (
+                                    <small>
+                                        Balance{" "}
+                                        {money(
+                                            o.total - o.paid,
+                                            o.receipt_header,
+                                        )}
+                                    </small>
+                                )}
+                            {o.expires_at && o.status === "accepted" && (
+                                <small>
+                                    Due{" "}
+                                    {localDate(o.expires_at, o.receipt_header)}{" "}
+                                    {o.receipt_header.timezone}
+                                </small>
+                            )}
+                        </strong>
                         <ArrowUpRight size={18} />
                     </Link>
                 ))}

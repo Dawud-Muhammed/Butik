@@ -91,6 +91,7 @@ export default function Materials({
             .toLowerCase()
             .includes(filter.toLowerCase()),
     );
+    const visibleCodes = new Set(list.map((r) => r.code));
     return (
         <div className="page stack wm-board">
             <Head title="Materials" />
@@ -116,7 +117,12 @@ export default function Materials({
                         onChange={(e) => setFilter(e.target.value)}
                     />
                 </label>
-                <div className="table-wrap">
+                <div
+                    className="table-wrap material-list"
+                    role="region"
+                    tabIndex={0}
+                    aria-label="Material inventory"
+                >
                     <table>
                         <thead>
                             <tr>
@@ -182,14 +188,14 @@ export default function Materials({
                         </tbody>
                     </table>
                 </div>
-                {!list.length && <p>No materials found.</p>}
+                {!list.length && <p role="status">No materials found.</p>}
             </div>
             <Fold
                 title="Movement ledger"
                 sub="Receipts, issues, usage and returns"
             >
                 {moves
-                    .filter((m) => list.some((r) => r.code === m.code))
+                    .filter((m) => visibleCodes.has(m.code))
                     .map((m) => (
                         <div className="wm-entry" key={m.id}>
                             <p>

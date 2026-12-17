@@ -112,6 +112,7 @@ export default function Discovery({
         choose(row?.id ?? null);
     }
     function save() {
+        if (working) return;
         wait(true);
         router.post(
             "/desk/discovery",
@@ -158,12 +159,16 @@ export default function Discovery({
             {lines ? (
                 <textarea
                     rows={lines}
+                    name={key}
+                    aria-invalid={!!errors[key]}
                     value={values[key] ?? ""}
                     placeholder={placeholder}
                     onChange={(e) => set(key, e.target.value)}
                 />
             ) : (
                 <input
+                    name={key}
+                    aria-invalid={!!errors[key]}
                     value={values[key] ?? ""}
                     placeholder={placeholder}
                     onChange={(e) => set(key, e.target.value)}

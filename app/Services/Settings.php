@@ -58,6 +58,8 @@ final class Settings
             'name' => self::demo() ? 'Butik' : 'Your shop', 'legal_name' => '', 'business_id' => '',
             'monogram' => self::demo() ? 'B' : '', 'logo' => null, 'icon' => null, 'accent' => '#e4ba77',
             'ink' => '#100f0e', 'paper' => '#fff9ee', 'typography' => 'editorial', 'card_radius' => 14,
+            'default_suit' => 'black', 'workshop_label' => 'In the workshop', 'workshop_title' => 'Made to measure',
+            'workshop_black' => null, 'workshop_blue' => null, 'workshop_white' => null,
             'studio_black' => '/showroom/studios/black.png', 'studio_white' => '/showroom/studios/white.png', 'studio_blue' => '/showroom/studios/blue.png',
             'portrait' => '/showroom/looks/black-gold.png', 'tailoring_image' => '/showroom/products/suit-blue.webp',
             'featured_collection' => '', 'collection' => 'The signature collection', 'show_collection' => true, 'show_tailoring' => true,

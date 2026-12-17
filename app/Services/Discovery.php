@@ -45,6 +45,8 @@ final class Discovery
 
     private ?string $updated;
 
+    private ?string $fallbackImage;
+
     public static function current(): self
     {
         $attributes = request()->attributes;
@@ -77,8 +79,18 @@ final class Discovery
         $this->updated = max(DB::table('brand_versions')->max('published_at'), $this->versions->get('global')?->published_at);
         $catalogue = PublicCatalogue::read();
         $this->products = $catalogue['products'];
-        $this->images = $this->products->flatMap(fn ($item) => $item->gallery->pluck('alt', 'url'))->all()
+        $images = $this->products->flatMap(fn ($item) => $item->gallery->pluck('alt', 'url'))->all()
             + ($this->brand['logo'] ? [$this->brand['logo'] => $this->brand['name']] : []);
+        // Social artwork may legitimately belong to another page of the collection.
+        $missing = $this->versions->map(fn ($v) => $v->data['image'] ?? null)->filter()->diff(array_keys($images));
+        if ($missing->isNotEmpty()) {
+            $images += DB::table('product_media')->whereIn('url', $missing)
+                ->whereIn('product_id', DB::table('products')->where('status', 'published')->select('id'))
+                ->pluck('alt', 'url')->all();
+        }
+        $this->images = $images;
+        $this->fallbackImage = $this->brand['logo'] ?: ($this->products->first()?->image
+            ?? DB::table('products')->where('status', 'published')->orderBy('id')->value('image'));
         $this->locations = $catalogue['locations'];
         $this->build();
     }
@@ -118,7 +130,7 @@ final class Discovery
         $generated = [
             'title' => $name.' · '.($this->options['suffix'] ?: $this->brand['name']),
             'description' => Str::limit(Str::squish($paragraphs[0]), 165),
-            'image' => $product?->image ?: (isset($this->images[$this->options['image']]) ? $this->options['image'] : ($this->brand['logo'] ?: $this->products->first()?->image)),
+            'image' => $product?->image ?: (isset($this->images[$this->options['image']]) ? $this->options['image'] : $this->fallbackImage),
         ];
         $modified = max($updated, $this->updated, $version?->published_at);
         $date = $modified ? substr($modified, 0, 10) : null;

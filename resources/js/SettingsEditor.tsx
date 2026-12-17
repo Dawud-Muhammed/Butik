@@ -2,6 +2,9 @@ import { router } from "@inertiajs/react";
 import { Mail, Monitor, Printer, Smartphone } from "lucide-react";
 import { useEffect, useState, type ChangeEvent } from "react";
 import { useShop } from "./shared";
+import { FilePicker, useFilePreview as useFile } from "./SharedControls";
+import { suitThemes, brandStyle } from "./theme";
+import { mediaSource } from "./ProductCard";
 import "../css/settings.css";
 
 export type Values = Record<string, any>;
@@ -166,7 +169,7 @@ export function Controls({
                             </label>
                         ) : (
                             <>
-                                <label htmlFor={id}>{label}</label>
+                                {!image && <label htmlFor={id}>{label}</label>}
                                 {Array.isArray(type) ? (
                                     <select {...attr} value={v ?? ""}>
                                         {type.map((choice) => (
@@ -186,19 +189,44 @@ export function Controls({
                                     />
                                 ) : image ? (
                                     <div className="row">
-                                        <ImagePreview
-                                            label={label}
-                                            file={values[key + "_upload"]}
-                                            url={
-                                                values["remove_" + key] ? "" : v
-                                            }
-                                        />
-                                        <input
-                                            type="file"
+                                        {v &&
+                                            !values["remove_" + key] &&
+                                            !values[key + "_upload"] && (
+                                                <img
+                                                    src={v}
+                                                    {...mediaSource(v, "65px")}
+                                                    alt={label}
+                                                    width={65}
+                                                    height={55}
+                                                    loading="lazy"
+                                                />
+                                            )}
+                                        <FilePicker
                                             id={id}
                                             name={key + "_upload"}
                                             disabled={disabled}
+                                            file={
+                                                values[key + "_upload"] ?? null
+                                            }
+                                            label={label}
+                                            hint={
+                                                "PNG, JPG or WebP" +
+                                                (help ? " · " + help : "")
+                                            }
                                             onChange={edit}
+                                            onClear={() =>
+                                                update({
+                                                    [key + "_upload"]: null,
+                                                })
+                                            }
+                                            aria-describedby={
+                                                errors[key + "_upload"]
+                                                    ? "error-" + key
+                                                    : undefined
+                                            }
+                                            aria-invalid={
+                                                !!errors[key + "_upload"]
+                                            }
                                             accept="image/png,image/jpeg,image/webp"
                                         />
                                         {v && (
@@ -263,7 +291,9 @@ export function Controls({
                                 )}
                             </div>
                         )}
-                        {help && <small className="muted">{help}</small>}
+                        {!image && help && (
+                            <small className="muted">{help}</small>
+                        )}
                         <ErrorText name={key} />
                     </div>
                 );
@@ -282,41 +312,20 @@ export function Zones({ timezones }: { timezones: string[] }) {
     );
 }
 
-function useFile(file?: File) {
-    const [url, set] = useState("");
-    useEffect(() => {
-        if (!file) {
-            set("");
-            return;
-        }
-        const src = URL.createObjectURL(file);
-        set(src);
-        return () => URL.revokeObjectURL(src);
-    }, [file]);
-    return url;
-}
-
-function ImagePreview({
-    file,
-    url,
-    label,
-}: {
-    file?: File;
-    url?: string;
-    label: string;
-}) {
-    const image = useFile(file) || url;
-    return image ? (
-        <img src={image} alt={label} width={65} height={55} />
-    ) : null;
-}
-
 export function Preview({ values: v }: { values: Values }) {
     const [mode, set] = useState("desktop");
     const logo = useFile(v.logo_upload) || v.logo;
-    const [scene, setScene] = useState("black");
+    const [scene, setScene] = useState<keyof typeof suitThemes>("black");
+    const [first, ...rest] = String(v[scene] || "")
+        .trim()
+        .split(/\s+/);
+    const previewTheme = suitThemes[scene];
     const photo =
         useFile(v["studio_" + scene + "_upload"]) || v["studio_" + scene];
+    const workshop =
+        useFile(v["workshop_" + scene + "_upload"]) ||
+        (!v["remove_workshop_" + scene] && v["workshop_" + scene]) ||
+        "/showroom/workshop/" + scene + "-sm.webp";
     const portrait = useFile(v.portrait_upload) || v.portrait;
     const tailoring = useFile(v.tailoring_image_upload) || v.tailoring_image;
     const shopping = ["desktop", "mobile"].includes(mode);
@@ -355,50 +364,45 @@ export function Preview({ values: v }: { values: Values }) {
             </div>
             <div
                 className={"preview-surface " + mode}
-                style={{
-                    fontFamily: "var(--sans)",
-                    color: shopping ? v.paper : v.ink,
-                    backgroundColor: shopping ? v.ink : v.paper,
-                    backgroundImage:
-                        shopping && photo && !v["remove_studio_" + scene]
-                            ? 'linear-gradient(100deg,rgba(12,9,6,.82),rgba(0,0,0,.25)),url("' +
-                              photo +
-                              '")'
-                            : undefined,
-                    borderRadius: Number(v.card_radius),
-                }}
+                data-suit-theme={shopping ? previewTheme : "ivory"}
+                data-preview={mode}
+                style={
+                    {
+                        ...brandStyle(v),
+                        "--serif": serif,
+                    } as React.CSSProperties
+                }
             >
+                {shopping && photo && !v["remove_studio_" + scene] && (
+                    <img
+                        key={photo}
+                        className="preview-scene"
+                        src={photo}
+                        {...mediaSource(photo, "420px")}
+                        alt=""
+                        loading="lazy"
+                    />
+                )}
                 <div className="row">
-                    <span
-                        style={{
-                            fontFamily: serif,
-                            color: shopping ? v.accent : v.ink,
-                        }}
-                    >
+                    <span className="preview-mark">
                         {logo && !v.remove_logo ? (
                             <img src={logo} alt="Logo" height={28} />
                         ) : (
                             v.monogram
                         )}
                     </span>
-                    <strong style={{ fontFamily: serif }}>{v.name}</strong>
+                    <strong>{v.name}</strong>
                 </div>
                 {shopping ? (
                     <>
                         <small>{v.notice}</small>
-                        <small className="eyebrow" style={{ color: v.accent }}>
-                            {v.collection}
-                        </small>
-                        <div
-                            className="preview-title"
-                            style={{ fontFamily: serif }}
-                        >
-                            {v[scene]}
+                        <small className="eyebrow">{v.collection}</small>
+                        <div className="preview-title">
+                            {first}
+                            {rest.length > 0 && <em>{" " + rest.join(" ")}</em>}
                         </div>
                         <p>{v.intro}</p>
-                        <b style={{ color: v.ink, backgroundColor: v.accent }}>
-                            Shop the look
-                        </b>
+                        <b>Shop the look</b>
                     </>
                 ) : mode === "email" ? (
                     <>
@@ -432,8 +436,12 @@ export function Preview({ values: v }: { values: Values }) {
                 )}
             </div>
             {shopping && (
-                <div className="setting-nav">
-                    {["black", "blue", "white"].map((slot) => (
+                <div
+                    className="setting-nav"
+                    role="group"
+                    aria-label="Preview suit theme"
+                >
+                    {(["black", "white", "blue"] as const).map((slot) => (
                         <button
                             type="button"
                             key={slot}
@@ -443,8 +451,8 @@ export function Preview({ values: v }: { values: Values }) {
                             {slot === "white"
                                 ? "Ivory"
                                 : slot === "black"
-                                  ? "Black"
-                                  : "Blue"}{" "}
+                                  ? "Midnight"
+                                  : "Royal"}{" "}
                             studio
                         </button>
                     ))}
@@ -453,10 +461,26 @@ export function Preview({ values: v }: { values: Values }) {
             {shopping && (
                 <details>
                     <summary>Storefront images</summary>
-                    <div className="grid2 preview-products">
+                    <div
+                        className="grid2 preview-products"
+                        data-suit-theme={previewTheme}
+                    >
+                        <figure>
+                            <img
+                                src={workshop}
+                                alt={previewTheme + " workshop"}
+                                loading="lazy"
+                            />
+                            <figcaption>{v.workshop_title}</figcaption>
+                        </figure>
                         {portrait && !v.remove_portrait && (
                             <figure>
-                                <img src={portrait} alt="Sign-in portrait" />
+                                <img
+                                    src={portrait}
+                                    {...mediaSource(portrait, "175px")}
+                                    loading="lazy"
+                                    alt="Sign-in portrait"
+                                />
                                 <figcaption>Sign in</figcaption>
                             </figure>
                         )}
@@ -466,6 +490,8 @@ export function Preview({ values: v }: { values: Values }) {
                                 <figure>
                                     <img
                                         src={tailoring}
+                                        {...mediaSource(tailoring, "175px")}
+                                        loading="lazy"
                                         alt="Tailoring example"
                                     />
                                     <figcaption>Tailoring</figcaption>
@@ -475,7 +501,9 @@ export function Preview({ values: v }: { values: Values }) {
                 </details>
             )}
             <small className="muted">
-                Sample {mode} view · unpublished changes appear only here.
+                Sample {mode} view · unpublished changes appear only here.{" "}
+                {shopping &&
+                    "Text and controls use contrast-safe shades of the selected colors."}
             </small>
         </section>
     );

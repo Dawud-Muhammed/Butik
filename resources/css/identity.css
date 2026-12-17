@@ -4,20 +4,29 @@
     max-width: 980px;
     min-height: 560px;
     margin: 4.5rem auto;
-    background: white;
-    box-shadow: 0 18px 55px #0f19241a;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: var(--depth);
     overflow: hidden;
     border-radius: 14px;
 }
 .identity-portrait {
-    background: #181617 none center/cover;
+    background: var(--inset);
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
     isolation: isolate;
 }
-.identity-portrait img {
+.identity-portrait .identity-studio {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 56% center;
+}
+.identity-portrait .identity-model {
     position: absolute;
     height: 92%;
     max-width: 92%;
@@ -32,8 +41,7 @@
     width: 43%;
     left: 20%;
     height: 11px;
-    background: #0009;
-    filter: blur(7px);
+    background: radial-gradient(ellipse, var(--shadow), transparent 70%);
     border-radius: 50%;
 }
 .identity-box {
@@ -54,7 +62,7 @@
 .identity-box a,
 .identity-link {
     font-weight: 600;
-    color: #75531e;
+    color: var(--link);
     text-decoration: underline;
     text-underline-offset: 0.18em;
     font-size: 14px;
@@ -62,7 +70,7 @@
 .identity-note {
     font-size: 14px;
     line-height: 1.6;
-    color: #62636b;
+    color: var(--muted);
 }
 .identity-form .identity-check {
     display: flex;
@@ -73,7 +81,7 @@
     font-weight: 450;
 }
 .identity-form .identity-check input {
-    accent-color: var(--ink);
+    accent-color: var(--accent);
     width: 17px;
     min-width: 17px;
     height: 17px;
@@ -86,7 +94,7 @@
     background: none;
     border: none;
     padding: 4px 0;
-    color: #735222;
+    color: var(--link);
     font-size: 0.875rem;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -96,7 +104,7 @@
     min-width: 0;
     padding: 1rem;
     margin: 0;
-    border: 1px solid #e5e1d8;
+    border: 1px solid var(--line);
     border-radius: 9px;
 }
 .identity-form legend {
@@ -106,7 +114,7 @@
 }
 .identity-form .identity-stats {
     border-radius: 7px;
-    background: #f4f2ed;
+    background: var(--inset);
     padding: 14px;
     color: var(--ink);
     line-height: 1.7;
@@ -146,6 +154,7 @@
     background: transparent;
     cursor: pointer;
     padding: 6px 0;
+    min-height: 44px;
 }
 @media (max-width: 700px) {
     .identity-shell {

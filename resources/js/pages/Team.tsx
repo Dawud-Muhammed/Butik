@@ -1,3 +1,4 @@
+import { useConfirmation } from "../SharedControls";
 import { Link, router } from "@inertiajs/react";
 import { MailPlus, ShieldCheck } from "lucide-react";
 import { useState } from "react";
@@ -64,6 +65,7 @@ export default function Team({
     const [person, setPerson] = useState(blank);
     const [grants, setGrants] = useState<Grants>({});
     const [busy, setBusy] = useState(false);
+    const [ask, confirmation] = useConfirmation();
     const filtered = staff.filter((s) =>
         [s.email, s.name, s.phone]
             .join(" ")
@@ -85,12 +87,20 @@ export default function Team({
         if (!next[branch].length) delete next[branch];
         setGrants(next);
     }
-    function save() {
+    async function save() {
         if (!member || busy) return;
         if (
             member !== "invite" &&
             !Object.keys(grants).length &&
-            !confirm("Remove all access shown here?")
+            !(await ask({
+                title: "Remove access?",
+                message:
+                    "Remove " +
+                    member.name +
+                    "’s access to all branches shown here?",
+                action: "Remove access",
+                danger: true,
+            }))
         )
             return;
         setBusy(true);
@@ -102,12 +112,36 @@ export default function Team({
             { onFinish: () => setBusy(false), onSuccess: () => open(null) },
         );
     }
-    function action(path: string, text: string) {
-        if (confirm(text))
-            router.post("/desk/team/" + path, {}, { preserveScroll: true });
+    async function action(path: string, text: string, name: string) {
+        const operation = path.split("/").pop()!;
+        const labels: Record<string, string> = {
+            suspend: "Suspend staff",
+            reactivate: "Reactivate staff",
+            revoke: "Sign out",
+            resend: "Resend invitation",
+            cancel: "Cancel invitation",
+        };
+        const label = labels[operation];
+        if (
+            busy ||
+            !(await ask({
+                title: label + "?",
+                message: name + " · " + text,
+                action: label,
+                danger: !["resend", "reactivate"].includes(operation),
+            }))
+        )
+            return;
+        setBusy(true);
+        router.post(
+            "/desk/team/" + path,
+            {},
+            { preserveScroll: true, onFinish: () => setBusy(false) },
+        );
     }
     return (
         <div className="page stack identity-form">
+            {confirmation}
             <header className="page-head">
                 <div>
                     <span className="eyebrow">
@@ -279,19 +313,22 @@ export default function Team({
                                                         i.id +
                                                         "/resend",
                                                     "Send a new link and invalidate the old one?",
+                                                    i.name,
                                                 )
                                             }
                                         >
                                             Resend
                                         </button>
                                         <button
-                                            className="identity-action"
+                                            className="btn danger sm"
+                                            disabled={busy}
                                             onClick={() =>
                                                 action(
                                                     "invitations/" +
                                                         i.id +
                                                         "/cancel",
                                                     "Cancel this invitation?",
+                                                    i.name,
                                                 )
                                             }
                                         >
@@ -419,17 +456,27 @@ export default function Team({
             )}
             <section className="panel stack">
                 <div className="between">
-                    <h2>{staff.length} staff</h2>
-                    <input
-                        aria-label="Find staff"
-                        type="search"
-                        placeholder="Find by name, phone or email"
-                        style={{ maxWidth: 320 }}
-                        value={query}
-                        onChange={(e) => search(e.target.value)}
-                    />
+                    <h2 aria-live="polite">
+                        {filtered.length} of {staff.length} staff
+                    </h2>
+                    <label>
+                        Find staff
+                        <input
+                            aria-label="Find staff"
+                            type="search"
+                            placeholder="Find by name, phone or email"
+                            style={{ maxWidth: 320 }}
+                            value={query}
+                            onChange={(e) => search(e.target.value)}
+                        />
+                    </label>
                 </div>
-                <div className="table-wrap">
+                <div
+                    className="table-wrap"
+                    role="region"
+                    tabIndex={0}
+                    aria-label="Staff and assignments"
+                >
                     <table>
                         <thead>
                             <tr>
@@ -504,7 +551,12 @@ export default function Team({
                                                             : "staff.reactivate",
                                                     ) && (
                                                         <button
-                                                            className="identity-action"
+                                                            className={
+                                                                m.active
+                                                                    ? "btn danger sm"
+                                                                    : "btn secondary sm"
+                                                            }
+                                                            disabled={busy}
                                                             onClick={() =>
                                                                 action(
                                                                     m.id +
@@ -516,6 +568,7 @@ export default function Team({
                                                                         : "Reactivate ") +
                                                                         m.name +
                                                                         " across all branches?",
+                                                                    m.name,
                                                                 )
                                                             }
                                                         >
@@ -530,12 +583,18 @@ export default function Team({
                                                         "staff.reset_access",
                                                     ) && (
                                                         <button
-                                                            className="identity-action"
+                                                            className={
+                                                                m.active
+                                                                    ? "btn danger sm"
+                                                                    : "btn secondary sm"
+                                                            }
+                                                            disabled={busy}
                                                             onClick={() =>
                                                                 action(
                                                                     m.id +
                                                                         "/revoke",
                                                                     "End all sessions for this member?",
+                                                                    m.name,
                                                                 )
                                                             }
                                                         >

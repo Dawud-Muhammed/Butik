@@ -1,3 +1,4 @@
+import { FilePicker, useConfirmation } from "../SharedControls";
 import { Head, Link, router } from "@inertiajs/react";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Banknote, Check, Plus } from "lucide-react";
@@ -11,7 +12,9 @@ export default function PaymentDesk({ accounts, shifts }: any) {
     const open = shifts?.find(
         (s: any) => s.user_id === user?.id && !s.closed_at,
     );
-    function post(
+    const [ask, confirmation] = useConfirmation();
+    const [progress, track] = useState<number | null>(null);
+    async function post(
         e: FormEvent<HTMLFormElement>,
         action?: string,
         id?: number,
@@ -20,16 +23,67 @@ export default function PaymentDesk({ accounts, shifts }: any) {
         e.preventDefault();
         if (busy) return;
         const data = Object.fromEntries(new FormData(e.currentTarget));
+        if (
+            ["retire", "activate", "close", "approve", "create"].includes(
+                action || "",
+            )
+        ) {
+            const account = accounts?.find((a: { id: number }) => a.id === id);
+            const labels: Record<string, string> = {
+                retire: "Retire destination",
+                activate: "Reactivate destination",
+                close: "Close shift",
+                approve: "Approve difference",
+                create: "Add destination",
+            };
+            const label = labels[action!];
+            const detail = account
+                ? account.provider +
+                  " · " +
+                  account.holder +
+                  " · " +
+                  account.account
+                : action === "close"
+                  ? "Counted cash " + data.amount + " " + open.currency
+                  : action === "approve"
+                    ? "Shift #" + id
+                    : data.provider +
+                      " · " +
+                      data.holder +
+                      " · " +
+                      data.account;
+            if (
+                !(await ask({
+                    title: label + "?",
+                    action: label,
+                    message:
+                        branch?.name +
+                        " · " +
+                        detail +
+                        ". Verify these details before recording the change.",
+                    danger: action === "retire",
+                }))
+            )
+                return;
+        }
         setBusy(true);
         router.post(
             shifts ? "/desk/shifts" : "/desk/payments",
             { ...data, action, id, revision },
-            { preserveState: "errors", onFinish: () => setBusy(false) },
+            {
+                preserveState: "errors",
+                onProgress: (p) => track(p?.percentage ?? null),
+                onFinish: () => {
+                    setBusy(false);
+                    track(null);
+                },
+            },
         );
     }
     return (
         <div className="page commerce stack">
             <Head title={title} />
+            {confirmation}
             <Link href="/desk/orders" className="row">
                 <ArrowLeft size={16} /> Orders
             </Link>
@@ -86,7 +140,11 @@ export default function PaymentDesk({ accounts, shifts }: any) {
                                     >
                                         <button
                                             disabled={busy}
-                                            className="btn secondary"
+                                            className={
+                                                a.active
+                                                    ? "btn danger"
+                                                    : "btn secondary"
+                                            }
                                         >
                                             {a.active
                                                 ? "Retire destination"
@@ -152,14 +210,14 @@ export default function PaymentDesk({ accounts, shifts }: any) {
                             Instructions, including bank name
                             <textarea name="instructions" maxLength={700} />
                         </label>
-                        <label>
-                            Optional QR code · 1 MB maximum
-                            <input
-                                type="file"
-                                name="qr"
-                                accept="image/jpeg,image/png,image/webp"
-                            />
-                        </label>
+                        <FilePicker
+                            label="QR code (optional)"
+                            name="qr"
+                            disabled={busy}
+                            hint="JPG, PNG or WebP · 1 MB maximum"
+                            progress={progress}
+                            accept="image/jpeg,image/png,image/webp"
+                        />
                         <button className="btn" disabled={busy}>
                             <Plus size={16} /> Add destination
                         </button>
@@ -235,7 +293,12 @@ export default function PaymentDesk({ accounts, shifts }: any) {
                     </section>
                     <section className="panel stack">
                         <h2>Recent shifts</h2>
-                        <div className="table-wrap">
+                        <div
+                            className="table-wrap cash-table"
+                            role="region"
+                            aria-label="Recent cash shifts"
+                            tabIndex={0}
+                        >
                             <table>
                                 <thead>
                                     <tr>

@@ -24,10 +24,11 @@
 .setting-control img {
     object-fit: contain;
     border-radius: 6px;
-    background: #faf7f2;
+    background: var(--inset);
 }
-.setting-control input[type="file"] {
-    flex: 1 1 180px;
+.setting-control .file-picker {
+    flex: 1 1 min(100%, 210px);
+    min-width: 0;
 }
 .setting-origin {
     font-size: 0.88rem;
@@ -41,8 +42,10 @@
     gap: 0.25rem;
 }
 .setting-preview .icn[aria-pressed="true"] {
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--selected);
+    color: var(--accent);
+    border-radius: var(--curve);
+    box-shadow: inset 0 0 0 1px var(--edge);
 }
 .setting-preview .preview-surface {
     display: flex;
@@ -53,8 +56,12 @@
     border: 1px solid var(--line);
     margin: auto;
     width: 100%;
-    background-position: center;
-    background-size: cover;
+    color: var(--ink);
+    background: var(--paper);
+    border-radius: var(--card-radius, var(--curve));
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     white-space: pre-line;
 }
 .setting-preview .preview-surface.mobile {
@@ -64,15 +71,45 @@
     align-items: center;
     justify-content: center;
 }
+.preview-surface .preview-scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -2;
+}
+.preview-surface:has(.preview-scene)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        100deg,
+        var(--paper) 5%,
+        color-mix(in srgb, var(--paper) 89%, transparent) 55%,
+        transparent
+    );
+    z-index: -1;
+}
+.preview-surface.mobile:has(.preview-scene)::before {
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
+}
+.preview-surface strong {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+}
 .preview-surface b {
+    color: var(--on-gold);
+    background: var(--gold);
+    box-shadow:
+        inset 0 1px var(--highlight),
+        var(--depth);
+    border: 1px solid var(--edge);
     width: max-content;
     max-width: 100%;
     padding: 0.65rem 1.1rem;
     border-radius: 22px;
     font-size: 0.88rem;
-}
-.preview-surface strong {
-    font-size: 1.2rem;
 }
 .preview-surface > .row {
     letter-spacing: 0.15em;
@@ -80,23 +117,32 @@
     text-transform: uppercase;
     gap: 0.7rem;
 }
+.preview-title em {
+    display: block;
+    color: var(--accent);
+}
+.preview-surface .preview-mark {
+    color: var(--accent);
+    font-family: var(--serif);
+}
 .preview-title {
+    font-family: var(--serif);
     font-size: clamp(1.95rem, 3vw, 2.6rem);
     line-height: 1.05;
     letter-spacing: -0.04em;
 }
 .setting-search-result {
-    background: #f8f7f5;
+    background: var(--inset);
     border: 1px solid var(--line);
     border-radius: var(--curve);
     padding: 1rem;
 }
 .setting-search-result h3 {
-    color: #284b83;
+    color: var(--link);
     padding-block: 0.4rem;
 }
 .business-editor .field-error {
-    color: #993522;
+    color: var(--danger);
 }
 .business-editor .preset-list {
     margin-top: 0.6rem;
@@ -112,14 +158,16 @@
     padding: 0.6rem 0.8rem;
     border-radius: 10px;
     border: 1px solid var(--line);
-    background: white;
+    background: var(--field);
+    border-color: var(--edge);
     font-weight: 520;
 }
 .business-editor .setting-nav [aria-pressed="true"],
 .business-editor .setting-nav [aria-current="step"] {
-    color: var(--paper);
-    background: var(--ink);
-    border-color: var(--ink);
+    color: var(--ink);
+    background: var(--selected);
+    border-color: var(--accent);
+    box-shadow: inset 0 -2px var(--accent);
 }
 .business-editor .change-list {
     padding: 0;
@@ -170,7 +218,7 @@
     flex: 1 1 240px;
 }
 .business-editor .save-panel {
-    border-top: 3px solid var(--champagne);
+    border-top: 3px solid var(--accent);
 }
 .business-editor .preview-column {
     position: sticky;
@@ -190,10 +238,15 @@
 .setup-only .setting-nav button[aria-current="step"] {
     opacity: 1;
 }
+.business-editor .setting-nav :is(a, button):hover {
+    background: var(--selected);
+    color: var(--ink);
+    border-color: var(--accent);
+}
 .preview-products img {
     height: 146px;
     object-fit: contain;
-    background: var(--ink);
+    background: var(--inset);
     width: 100%;
     border-radius: 8px;
 }

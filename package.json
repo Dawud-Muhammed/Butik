@@ -4,7 +4,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "vite build",
+        "build": "vite build && node scripts/version-media.mjs",
         "check": "tsc --noEmit",
         "smoke": "node tests/browser/smoke.mjs",
         "format": "prettier --write \"resources/js/**/*.{ts,tsx,css}\" \"resources/css/*.css\" \"tests/browser/*.mjs\"",

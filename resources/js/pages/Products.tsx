@@ -1,4 +1,10 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import {
+    FilePicker,
+    UploadProgress,
+    useFilePreview,
+    useConfirmation,
+} from "../SharedControls";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { router, Link, usePage } from "@inertiajs/react";
 import {
     Plus,
@@ -9,6 +15,7 @@ import {
     Search,
 } from "lucide-react";
 import { money, minor, major, region, step, useShop } from "../shared";
+import { asSuitSlot, suitThemes } from "../theme";
 import { ProductCard, mediaSource } from "../ProductCard";
 import type { Product } from "./Store";
 import "./merch.css";
@@ -52,6 +59,8 @@ function fileUrl(file: File) {
 
 function Preview({ item, photos }: { item: Item; photos: Asset[] }) {
     const { branch } = useShop();
+    const slot =
+        item.category === "suit" ? asSuitSlot(item.showroom) : undefined;
     const product: Product = {
         ...item,
         showroom: item.showroom ?? "",
@@ -82,7 +91,9 @@ function Preview({ item, photos }: { item: Item; photos: Asset[] }) {
                     </a>
                 )}
             </div>
-            <ProductCard key={photos[0]?.url} product={product} preview />
+            <div data-suit-theme={slot && suitThemes[slot]}>
+                <ProductCard product={product} preview />
+            </div>
             <small className="muted">
                 Saved details and availability at {branch?.name}. Shopping
                 actions are disabled in this preview.
@@ -95,7 +106,17 @@ function Gallery({ item, editable }: { item: Item; editable: boolean }) {
     const [photos, set] = useState(item.media);
     const { errors } = useShop();
     const [warning, message] = useState("");
-    const dirty = JSON.stringify(item.media) !== JSON.stringify(photos);
+    const dirty =
+        photos.length !== item.media.length ||
+        photos.some((photo, index) => {
+            const original = item.media[index];
+            return (
+                photo.photo ||
+                photo.url !== original.url ||
+                photo.id !== original.id ||
+                photo.alt !== original.alt
+            );
+        });
     useEffect(() => {
         if (!dirty) return;
         const protect = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -123,6 +144,9 @@ function Gallery({ item, editable }: { item: Item; editable: boolean }) {
         return () => created.forEach((url) => URL.revokeObjectURL(url));
     }, []);
     const [progress, track] = useState<number | null>(null);
+    function release(url: string) {
+        if (urls.current.delete(url)) URL.revokeObjectURL(url);
+    }
     function add(files: FileList | null) {
         message("");
         if (!files) return;
@@ -219,11 +243,11 @@ function Gallery({ item, editable }: { item: Item; editable: boolean }) {
                     </p>
                 )}
                 {photos.map((p, i) => (
-                    <div key={p.url + i} className="row">
+                    <div key={p.id ?? p.url} className="row">
                         <img
                             alt={p.alt}
                             src={p.url}
-                            {...mediaSource(p.url, "72px")}
+                            {...mediaSource(p.url, "88px")}
                             loading="lazy"
                             className="merch-small"
                         />
@@ -238,6 +262,12 @@ function Gallery({ item, editable }: { item: Item; editable: boolean }) {
                                     edit(i, { alt: e.target.value })
                                 }
                             />
+                            {p.photo && (
+                                <small className="muted">
+                                    {p.photo.name} ·{" "}
+                                    {Math.ceil(p.photo.size / 1024)} KB
+                                </small>
+                            )}
                             {errors["gallery." + i + ".alt"] && (
                                 <small role="alert">
                                     {errors["gallery." + i + ".alt"]}
@@ -266,17 +296,15 @@ function Gallery({ item, editable }: { item: Item; editable: boolean }) {
                             >
                                 <ArrowDown size={16} />
                             </button>
-                            <label className="btn secondary sm">
+                            <label className="btn secondary sm replace-photo">
                                 Replace
                                 <input
-                                    hidden
                                     type="file"
                                     accept="image/jpeg,image/png,image/webp"
                                     onChange={(e) => {
                                         const photo = e.target.files?.[0];
                                         if (photo) {
-                                            if (p.photo)
-                                                URL.revokeObjectURL(p.url);
+                                            if (p.photo) release(p.url);
                                             edit(i, {
                                                 photo,
                                                 url: previewUrl(photo),
@@ -288,7 +316,7 @@ function Gallery({ item, editable }: { item: Item; editable: boolean }) {
                             <button
                                 className="btn secondary sm"
                                 onClick={() => {
-                                    if (p.photo) URL.revokeObjectURL(p.url);
+                                    if (p.photo) release(p.url);
                                     set(photos.filter((q) => q !== p));
                                 }}
                             >
@@ -300,6 +328,7 @@ function Gallery({ item, editable }: { item: Item; editable: boolean }) {
                 <div className="row">
                     <button
                         className="btn"
+                        aria-busy={progress !== null}
                         disabled={
                             !photos.length ||
                             progress !== null ||
@@ -307,8 +336,11 @@ function Gallery({ item, editable }: { item: Item; editable: boolean }) {
                         }
                         onClick={save}
                     >
-                        {progress === null ? "Save gallery" : progress + "%"}
+                        {progress === null ? "Save gallery" : "Saving…"}
                     </button>
+                    {progress !== null && (
+                        <UploadProgress progress={progress} />
+                    )}
                     <span className="muted">
                         The first image appears in the collection.
                     </span>
@@ -321,10 +353,13 @@ function Gallery({ item, editable }: { item: Item; editable: boolean }) {
 function Editor({ product: p, terms }: { product?: Item; terms: Option[] }) {
     const { can } = useShop();
     const { skuPrefix } = useShop();
+    const [ask, confirmation] = useConfirmation();
+    const [busy, wait] = useState(false);
     const [type, kind] = useState(p?.category ?? "suit");
     const [variants, set] = useState(p?.variants ?? []);
     const [name, title] = useState(p?.name ?? "");
     const [price, amount] = useState(p ? major(p.price) : "");
+    const galleryKey = useMemo(() => JSON.stringify(p?.media), [p?.media]);
     const attrs = Array.from(
         new Set([
             ...baseAttrs,
@@ -337,6 +372,7 @@ function Editor({ product: p, terms }: { product?: Item; terms: Option[] }) {
         (p?.status !== "published" || can("catalog.publish"));
     function save(e: FormEvent<HTMLFormElement>) {
         const result = submit(e);
+        if (busy) return;
         const attributes: Record<string, string> = {};
         for (const attr of attrs)
             if (!baseAttrs.includes(attr) && result["opt_" + attr])
@@ -366,18 +402,47 @@ function Editor({ product: p, terms }: { product?: Item; terms: Option[] }) {
                 updated_at: p?.updated_at ?? null,
                 price: minor(price),
             },
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onStart: () => wait(true),
+                onFinish: () => wait(false),
+            },
         );
     }
-    function state(status: string) {
-        if (confirm("Change this listing to " + status + "?"))
-            router.post("/desk/products/" + p?.id + "/state", {
-                status,
-                updated_at: p?.updated_at,
-            });
+    async function state(status: string) {
+        if (busy || !p) return;
+        const action =
+            status === "archived"
+                ? "Archive"
+                : status === "published"
+                  ? "Publish"
+                  : "Restore as draft";
+        if (
+            await ask({
+                title: action + " · " + p.name + "?",
+                message:
+                    "The listing will be " +
+                    status +
+                    ". " +
+                    (status === "published"
+                        ? "Customers will be able to view it."
+                        : "Customers won’t be able to order this listing."),
+                action,
+                danger: status === "archived",
+            })
+        )
+            router.post(
+                "/desk/products/" + p?.id + "/state",
+                {
+                    status,
+                    updated_at: p.updated_at,
+                },
+                { onStart: () => wait(true), onFinish: () => wait(false) },
+            );
     }
     return (
         <div className="stack">
+            {confirmation}
             <div className="between">
                 <Link href="/desk/products" className="row">
                     <ArrowLeft size={16} /> All products
@@ -388,6 +453,7 @@ function Editor({ product: p, terms }: { product?: Item; terms: Option[] }) {
                         {can("catalog.publish") && p.status !== "published" && (
                             <button
                                 className="btn sm"
+                                disabled={busy}
                                 onClick={() => state("published")}
                             >
                                 Publish
@@ -395,7 +461,8 @@ function Editor({ product: p, terms }: { product?: Item; terms: Option[] }) {
                         )}
                         {can("catalog.archive") && p.status !== "archived" && (
                             <button
-                                className="btn secondary sm"
+                                className="btn danger sm"
+                                disabled={busy}
                                 onClick={() => state("archived")}
                             >
                                 Archive
@@ -404,6 +471,7 @@ function Editor({ product: p, terms }: { product?: Item; terms: Option[] }) {
                         {can("catalog.archive") && p.status === "archived" && (
                             <button
                                 className="btn secondary sm"
+                                disabled={busy}
                                 onClick={() => state("draft")}
                             >
                                 Restore as draft
@@ -415,7 +483,7 @@ function Editor({ product: p, terms }: { product?: Item; terms: Option[] }) {
             <div className="merch-editor">
                 <form className="panel stack" onSubmit={save}>
                     <h2>{p ? "Product details" : "Create draft"}</h2>
-                    <fieldset disabled={!allowed} className="stack">
+                    <fieldset disabled={busy || !allowed} className="stack">
                         <div className="grid2">
                             <label>
                                 Name
@@ -641,10 +709,12 @@ function Editor({ product: p, terms }: { product?: Item; terms: Option[] }) {
                             </>
                         )}
                         {allowed && (
-                            <button className="btn">
-                                {p
-                                    ? "Save details"
-                                    : "Create draft and add photographs"}
+                            <button className="btn" aria-busy={busy}>
+                                {busy
+                                    ? "Saving…"
+                                    : p
+                                      ? "Save details"
+                                      : "Create draft and add photographs"}
                             </button>
                         )}
                     </fieldset>
@@ -652,7 +722,7 @@ function Editor({ product: p, terms }: { product?: Item; terms: Option[] }) {
                 <aside className="stack">
                     {p ? (
                         <Gallery
-                            key={JSON.stringify(p.media)}
+                            key={galleryKey}
                             item={p}
                             editable={
                                 can("catalog.media") &&
@@ -764,8 +834,13 @@ function Showroom({ looks, products }: { looks: Pair[]; products: Item[] }) {
     const [suit, s] = useState("black"),
         [shoe, f] = useState("gold");
     const pair = looks.find((l) => l.suit === suit && l.shoe === shoe);
-    const [preview, img] = useState(""),
+    const [file, img] = useState<File | null>(null),
+        [busy, wait] = useState(false),
+        [progress, track] = useState<number | null>(null),
         [mobile, resize] = useState(false);
+    const preview = useFilePreview(file);
+    const studio = region()["studio_" + suit];
+    const slot = asSuitSlot(suit);
     return (
         <section className="panel stack">
             <h2>Outfit photograph</h2>
@@ -781,9 +856,10 @@ function Showroom({ looks, products }: { looks: Pair[]; products: Item[] }) {
                             Suit slot
                             <select
                                 value={suit}
+                                disabled={busy}
                                 onChange={(e) => {
                                     s(e.target.value);
-                                    img("");
+                                    img(null);
                                 }}
                             >
                                 {["black", "white", "blue"].map((c) => (
@@ -795,9 +871,10 @@ function Showroom({ looks, products }: { looks: Pair[]; products: Item[] }) {
                             Shoe slot
                             <select
                                 value={shoe}
+                                disabled={busy}
                                 onChange={(e) => {
                                     f(e.target.value);
-                                    img("");
+                                    img(null);
                                 }}
                             >
                                 {["black", "white", "gold"].map((c) => (
@@ -823,7 +900,14 @@ function Showroom({ looks, products }: { looks: Pair[]; products: Item[] }) {
                                 },
                                 {
                                     forceFormData: true,
-                                    onSuccess: () => img(""),
+                                    onStart: () => wait(true),
+                                    onProgress: (p) =>
+                                        track(p?.percentage ?? null),
+                                    onFinish: () => {
+                                        track(null);
+                                        wait(false);
+                                    },
+                                    onSuccess: () => img(null),
                                 },
                             )
                         }
@@ -865,21 +949,20 @@ function Showroom({ looks, products }: { looks: Pair[]; products: Item[] }) {
                                 </label>
                             );
                         })}
-                        <label>
-                            New cutout (optional)
-                            <input
-                                type="file"
-                                accept="image/png,image/webp"
-                                name="photo"
-                                onChange={(e) =>
-                                    img(
-                                        e.target.files?.[0]
-                                            ? fileUrl(e.target.files[0])
-                                            : "",
-                                    )
-                                }
-                            />
-                        </label>
+                        <FilePicker
+                            label="New cutout (optional)"
+                            hint="Transparent PNG or WebP · 180–6000 px · 8 MB maximum"
+                            file={file}
+                            preview={false}
+                            progress={progress}
+                            disabled={busy}
+                            accept="image/png,image/webp"
+                            name="photo"
+                            onClear={() => img(null)}
+                            onChange={(e) =>
+                                img(e.currentTarget.files?.[0] ?? null)
+                            }
+                        />
                         <label className="row">
                             <input
                                 type="checkbox"
@@ -888,19 +971,27 @@ function Showroom({ looks, products }: { looks: Pair[]; products: Item[] }) {
                             />{" "}
                             Show this look
                         </label>
-                        <button className="btn">Update pairing</button>
+                        <button
+                            className="btn"
+                            disabled={busy}
+                            aria-busy={busy}
+                        >
+                            {busy ? "Updating…" : "Update pairing"}
+                        </button>
                     </form>
                 </div>
                 <div className="stack">
                     <div className="row">
                         <button
                             className={"btn sm " + (mobile ? "secondary" : "")}
+                            aria-pressed={!mobile}
                             onClick={() => resize(false)}
                         >
                             Desktop
                         </button>
                         <button
                             className={"btn sm " + (!mobile ? "secondary" : "")}
+                            aria-pressed={mobile}
                             onClick={() => resize(true)}
                         >
                             Phone
@@ -908,13 +999,26 @@ function Showroom({ looks, products }: { looks: Pair[]; products: Item[] }) {
                     </div>
                     <div
                         className="merch-studio"
+                        data-suit-theme={slot && suitThemes[slot]}
                         style={{
                             margin: "0 auto",
                             width: mobile ? "min(100%,235px)" : "100%",
-                            backgroundImage:
-                                "url(" + region()["studio_" + suit] + ")",
                         }}
                     >
+                        {studio && (
+                            <img
+                                key={studio}
+                                className="merch-backdrop"
+                                alt=""
+                                src={studio}
+                                {...mediaSource(studio, "560px")}
+                            />
+                        )}
+                        {!preview && !pair?.image && (
+                            <span className="panel">
+                                No photograph for this pairing.
+                            </span>
+                        )}
                         {(preview || pair?.image) && (
                             <img
                                 src={preview || pair?.image || ""}
@@ -936,18 +1040,32 @@ export default function Products({ products, terms, looks }: Props) {
     const page = usePage();
     const chosen = new URLSearchParams(page.url.split("?")[1]).get("item");
     const item = products.find((p) => p.id === Number(chosen));
-    const filtered = products.filter((p) =>
-        [
-            p.name,
-            p.category,
-            p.color,
-            p.status,
-            p.brand,
-            ...p.variants.map((v) => v.sku),
-        ]
-            .join(" ")
-            .toLowerCase()
-            .includes(q.toLowerCase()),
+    const variantKey = useMemo(
+        () => JSON.stringify(item?.variants),
+        [item?.variants],
+    );
+    const [index, setIndex] = useState(0);
+    const filtered = useMemo(
+        () =>
+            products.filter((p) =>
+                [
+                    p.name,
+                    p.category,
+                    p.color,
+                    p.status,
+                    p.brand,
+                    ...p.variants.map((v) => v.sku),
+                ]
+                    .join(" ")
+                    .toLowerCase()
+                    .includes(q.trim().toLowerCase()),
+            ),
+        [q, products],
+    );
+    const perPage = 24;
+    const activePage = Math.min(
+        index,
+        Math.max(0, Math.ceil(filtered.length / perPage) - 1),
     );
     useEffect(() => set("catalog"), [chosen]);
     return (
@@ -972,11 +1090,7 @@ export default function Products({ products, terms, looks }: Props) {
                 </div>
             ) : chosen ? (
                 <Editor
-                    key={
-                        String(chosen) +
-                        item?.status +
-                        JSON.stringify(item?.variants)
-                    }
+                    key={String(chosen) + item?.status + variantKey}
                     product={item}
                     terms={terms}
                 />
@@ -993,6 +1107,7 @@ export default function Products({ products, terms, looks }: Props) {
                         ].map((t) => (
                             <button
                                 key={t}
+                                aria-pressed={tab === t}
                                 className={
                                     "btn sm merch-attr " +
                                     (tab === t ? "" : "secondary")
@@ -1010,56 +1125,107 @@ export default function Products({ products, terms, looks }: Props) {
                     ) : (
                         <>
                             <label className="merch-search">
-                                <Search size={17} />{" "}
+                                <Search size={17} /> Find a product
                                 <input
+                                    type="search"
                                     aria-label="Find a product"
                                     placeholder="Search by name, color, status or SKU"
                                     value={q}
-                                    onChange={(e) => search(e.target.value)}
+                                    onChange={(e) => {
+                                        search(e.target.value);
+                                        setIndex(0);
+                                    }}
                                 />
                             </label>
-                            <div className="grid3">
-                                {filtered.map((p) => (
-                                    <Link
-                                        className="panel stack merch-card"
-                                        key={p.id}
-                                        href={"/desk/products?item=" + p.id}
+                            <div className="between">
+                                <span role="status">
+                                    {filtered.length} matching listings
+                                </span>
+                                {filtered.length > perPage && (
+                                    <nav
+                                        aria-label="Catalogue pages"
+                                        className="row"
                                     >
-                                        {p.image ? (
-                                            <img
-                                                className="merch-cover"
-                                                src={p.image}
-                                                {...mediaSource(p.image)}
-                                                alt={p.media[0]?.alt || p.name}
-                                                loading="lazy"
-                                            />
-                                        ) : (
-                                            <div className="merch-empty">
-                                                Awaiting photography
+                                        <button
+                                            className="btn secondary sm"
+                                            disabled={!activePage}
+                                            onClick={() =>
+                                                setIndex(activePage - 1)
+                                            }
+                                        >
+                                            Previous
+                                        </button>
+                                        <span>
+                                            Page {activePage + 1} of{" "}
+                                            {Math.ceil(
+                                                filtered.length / perPage,
+                                            )}
+                                        </span>
+                                        <button
+                                            className="btn secondary sm"
+                                            disabled={
+                                                (activePage + 1) * perPage >=
+                                                filtered.length
+                                            }
+                                            onClick={() =>
+                                                setIndex(activePage + 1)
+                                            }
+                                        >
+                                            Next
+                                        </button>
+                                    </nav>
+                                )}
+                            </div>
+                            <div className="grid3">
+                                {filtered
+                                    .slice(
+                                        activePage * perPage,
+                                        (activePage + 1) * perPage,
+                                    )
+                                    .map((p) => (
+                                        <Link
+                                            className="panel stack merch-card"
+                                            key={p.id}
+                                            href={"/desk/products?item=" + p.id}
+                                        >
+                                            {p.image ? (
+                                                <img
+                                                    className="merch-cover"
+                                                    src={p.image}
+                                                    {...mediaSource(p.image)}
+                                                    alt={
+                                                        p.media[0]?.alt ||
+                                                        p.name
+                                                    }
+                                                    loading="lazy"
+                                                />
+                                            ) : (
+                                                <div className="merch-empty">
+                                                    Awaiting photography
+                                                </div>
+                                            )}
+                                            <div className="between">
+                                                <span className="eyebrow">
+                                                    {p.category}
+                                                </span>
+                                                <span className="badge">
+                                                    {p.status}
+                                                </span>
                                             </div>
-                                        )}
-                                        <div className="between">
-                                            <span className="eyebrow">
-                                                {p.category}
-                                            </span>
-                                            <span className="badge">
-                                                {p.status}
-                                            </span>
-                                        </div>
-                                        <h2>{p.name}</h2>
-                                        <div className="between muted">
-                                            <span>
-                                                {p.color} · {p.variants.length}{" "}
-                                                sizes
-                                            </span>
-                                            <span>
-                                                {p.category === "tailoring"
-                                                    ? "Made to measure"
-                                                    : money(p.price)}
-                                            </span>
-                                        </div>
-                                    </Link>
-                                ))}
+                                            <h2>{p.name}</h2>
+                                            <div className="between muted">
+                                                <span>
+                                                    {p.color} ·{" "}
+                                                    {p.variants.length} sizes
+                                                </span>
+                                                <span>
+                                                    {p.category === "tailoring"
+                                                        ? "Made to measure"
+                                                        : money(p.price)}
+                                                </span>
+                                            </div>
+                                        </Link>
+                                    ))}
                             </div>
                             {!filtered.length && (
                                 <p className="panel">No matching listings.</p>

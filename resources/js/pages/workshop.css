@@ -19,7 +19,7 @@
     width: 1.1rem;
     height: 1.1rem;
     flex-shrink: 0;
-    accent-color: #a47737;
+    accent-color: var(--accent);
 }
 .wm-fold > summary {
     cursor: pointer;
@@ -35,8 +35,11 @@
     margin-top: 1.25rem;
 }
 .wm-strip {
-    background: var(--ink);
-    color: white;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top-color: var(--edge);
+    box-shadow: var(--depth);
+    color: var(--ink);
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
     border-radius: 15px;
@@ -45,7 +48,7 @@
 }
 .wm-strip p {
     margin: 0;
-    color: #ded6c6;
+    color: var(--muted);
     font-size: 0.84rem;
 }
 .wm-strip strong {
@@ -63,9 +66,10 @@
     text-underline-offset: 4px;
 }
 .wm-board .wm-piece {
-    border-left: 3px solid #a47737;
+    border-left: 3px solid var(--accent);
     padding: 1rem 1.2rem;
-    background: var(--paper);
+    background: var(--inset);
+    border-radius: var(--curve);
     overflow-wrap: anywhere;
 }
 .wm-board .wm-set {
@@ -74,7 +78,7 @@
     gap: 12px;
 }
 .wm-board .wm-entry {
-    border-top: 1px solid #d7d6d2;
+    border-top: 1px solid var(--line);
     padding: 0.9rem 0;
     overflow-wrap: anywhere;
 }
@@ -84,7 +88,7 @@
     font-size: 0.9rem;
 }
 .wm-board .wm-entry small {
-    color: #6c6c70;
+    color: var(--muted);
 }
 @media print {
     .wm-board .wm-noprint,
@@ -123,4 +127,28 @@
     .wm-print p {
         padding: 0.3rem 0;
     }
+}
+.wm-strip button {
+    text-align: left;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+}
+.wm-strip button:hover,
+.wm-strip button[aria-pressed="true"] {
+    background: var(--selected);
+    border-color: var(--edge);
+}
+.wm-strip button[aria-pressed="true"] {
+    box-shadow: inset 0 -2px var(--accent);
+}
+.wm-strip button span {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+.wm-warning {
+    background: var(--warning-bg);
+    color: var(--warning);
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
 }

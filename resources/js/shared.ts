@@ -1,6 +1,9 @@
 import { usePage } from "@inertiajs/react";
 type Branch = { id: number; name: string; [key: string]: any };
 type Shop = {
+    products?: unknown;
+    view?: string;
+    appearance: Parameters<typeof import("./theme").reconcileAppearance>[0];
     [key: string]: unknown;
     user: {
         id: number;

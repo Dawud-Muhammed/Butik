@@ -1,0 +1,168 @@
+/* The same boundary works on html and on each independent settings preview. */
+:root,
+[data-suit-theme="midnight"] {
+    color-scheme: dark;
+    --canvas: #070707;
+    --surface: #171614;
+    --field: #0e0e0e;
+    --ink: #faf4ea;
+    --muted: #c8c1b8;
+    --metal: #edc98a;
+    --edge: #927e60;
+    --ring: #ffe0a5;
+    --fabric: #070707;
+    --studio: #100e0d;
+    --halo: #966f50;
+    --stage-edge: #ad8754;
+    --gold-top: #fff1c8;
+    --gold-mid: #e6bf7b;
+    --gold-base: #c29451;
+    --shine: 13%;
+    --shadow: #0009;
+    --highlight: #ffeace36;
+    --success: #b4e1ba;
+    --success-bg: #142b20;
+    --danger: #ffb9aa;
+    --danger-bg: #391c19;
+    --warning: #ffd79a;
+    --warning-bg: #392b16;
+    --pending: #c9dbff;
+    --pending-bg: #1c293c;
+}
+[data-suit-theme="royal"] {
+    color-scheme: dark;
+    --canvas: #020f2c;
+    --surface: #0b1d3d;
+    --field: #061530;
+    --ink: #fff9f0;
+    --muted: #c2cde0;
+    --metal: #f3cf91;
+    --edge: #718db8;
+    --ring: #ffda86;
+    --fabric: #051028;
+    --studio: #03112c;
+    --halo: #4a82cf;
+    --stage-edge: #4786c0;
+    --gold-top: #fff2d2;
+    --gold-mid: #edcc92;
+    --gold-base: #c69a5d;
+    --shine: 27%;
+    --shadow: #00071d99;
+    --highlight: #d6e6ff38;
+    --success: #a4ebcf;
+    --success-bg: #0b3034;
+    --danger: #ffbaac;
+    --danger-bg: #381c2d;
+    --warning: #ffe1a4;
+    --warning-bg: #332924;
+    --pending: #c4ddff;
+    --pending-bg: #112f58;
+}
+[data-suit-theme="ivory"] {
+    color-scheme: light;
+    --canvas: #f4ece6;
+    --surface: #fff9f2;
+    --field: #fffcf8;
+    --ink: #311a14;
+    --muted: #684e41;
+    --metal: #80500f;
+    --edge: #906e50;
+    --ring: #753d00;
+    --fabric: #f4eae3;
+    --studio: #f8efe7;
+    --halo: #fffdf7;
+    --stage-edge: #ceaa82;
+    --gold-top: #fff1cc;
+    --gold-mid: #eec47d;
+    --gold-base: #c99347;
+    --shine: 35%;
+    --shadow: #5c351d30;
+    --highlight: #fff;
+    --success: #165334;
+    --success-bg: #e2f5df;
+    --danger: #90291d;
+    --danger-bg: #fff0e9;
+    --warning: #6d3a03;
+    --warning-bg: #fff2ce;
+    --pending: #244776;
+    --pending-bg: #e7effa;
+}
+:root,
+[data-suit-theme] {
+    --paper: color-mix(
+        in srgb,
+        var(--canvas) 90%,
+        var(--brand-dark, var(--canvas))
+    );
+    --accent: color-mix(
+        in srgb,
+        var(--metal) 88%,
+        var(--brand-gold, var(--metal))
+    );
+    --champagne: var(--accent);
+    --link: var(--accent);
+    --panel: var(--surface);
+    --card: var(--studio);
+    --inset: color-mix(in srgb, var(--field) 82%, var(--paper));
+    --line: color-mix(in srgb, var(--edge) 43%, var(--surface));
+    --selected: color-mix(in srgb, var(--surface) 86%, var(--metal));
+    --disabled: color-mix(in srgb, var(--muted) 90%, var(--surface));
+    --scrim: #030508a8;
+    --focus: 3px solid var(--ring);
+    --depth: inset 0 1px var(--highlight), 0 4px 14px -6px var(--shadow);
+    --gold: linear-gradient(
+        178deg,
+        var(--gold-top),
+        color-mix(
+                in srgb,
+                var(--gold-mid) 80%,
+                var(--brand-gold, var(--gold-mid))
+            )
+            var(--shine),
+        var(--gold-mid) 53%,
+        var(--gold-base)
+    );
+    --on-gold: #201307;
+    --bevel:
+        inset 0 1px 0 #fff9, inset 0 -2px 3px #5938124d,
+        0 4px 9px -2px var(--shadow);
+    --chart-1: var(--accent);
+    --chart-2: var(--success);
+    --chart-3: var(--pending);
+    --chart-4: var(--warning);
+    --chart-5: var(--danger);
+    color: var(--ink);
+    background-color: var(--paper);
+}
+[data-suit-theme="ivory"] {
+    --paper: color-mix(
+        in srgb,
+        var(--canvas) 90%,
+        var(--brand-light, var(--canvas))
+    );
+}
+.suit-picker button[aria-pressed="true"] {
+    color: var(--on-gold);
+    background: var(--gold);
+    border-color: var(--edge);
+    box-shadow: var(--bevel);
+}
+:root[data-effects="light"] *,
+:root[data-effects="light"] *::before,
+:root[data-effects="light"] *::after {
+    animation: none !important;
+    transition: none !important;
+}
+@media (forced-colors: active) {
+    [aria-pressed="true"],
+    [aria-current="page"],
+    .chosen {
+        outline: 2px solid Highlight;
+        outline-offset: -3px;
+    }
+    .btn,
+    .satin,
+    .gold-btn {
+        border: 1px solid ButtonText;
+    }
+}

@@ -1,3 +1,4 @@
+import { UploadProgress, useConfirmation } from "../SharedControls";
 import { Head, Link, router } from "@inertiajs/react";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, ShieldCheck } from "lucide-react";
@@ -77,6 +78,8 @@ export default function Setup({
     timezones,
 }: Props) {
     const { user } = useShop();
+    const [ask, confirmation] = useConfirmation();
+    const [progress, track] = useState<number | null>(null);
     const [busy, setBusy] = useState(false),
         [dirty, setDirty] = useState(false);
     const [values, setValues] = useState<Values>({
@@ -98,13 +101,19 @@ export default function Setup({
         setBusy(true);
         router.post("/desk/setup", data, {
             preserveState: "errors",
-            onFinish: () => setBusy(false),
+            onProgress: (p) => track(p?.percentage ?? null),
+            onFinish: () => {
+                setBusy(false);
+                track(null);
+            },
         });
     }
     const days = values.closed_days.map(Number);
     return (
         <div className="page stack business-editor">
             <Head title="Set up your shop" />
+            {confirmation}
+            {progress != null && <UploadProgress progress={progress} />}
             <Zones timezones={timezones} />
             <div className="page-head">
                 <div>
@@ -118,12 +127,16 @@ export default function Setup({
                     <button
                         type="button"
                         className="btn secondary sm"
-                        onClick={() => {
+                        onClick={async () => {
                             if (
                                 !dirty ||
-                                confirm(
-                                    "Sign out and discard unsaved changes to this step?",
-                                )
+                                (await ask({
+                                    title: "Sign out?",
+                                    message:
+                                        "Unsaved changes to this step will be lost.",
+                                    action: "Sign out",
+                                    danger: true,
+                                }))
                             )
                                 router.post("/logout");
                         }}
@@ -391,7 +404,7 @@ export default function Setup({
                             <ErrorText name="ready" />
                         </section>
                     )}
-                    <button className="btn" disabled={busy}>
+                    <button className="btn" disabled={busy} aria-busy={busy}>
                         {busy
                             ? "Saving…"
                             : step === 9

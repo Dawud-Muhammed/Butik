@@ -3,9 +3,11 @@
 namespace App\Http\Middleware;
 
 use App\Services\Access;
+use App\Services\Appearance;
 use App\Services\Desk;
 use App\Services\Settings;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class InertiaProps extends Middleware
@@ -15,12 +17,14 @@ class InertiaProps extends Middleware
     public function share(Request $r): array
     {
         $u = $r->user();
+        Inertia::encryptHistory($u !== null);
         $rows = Desk::branches();
         $current = $rows ? Desk::branch() : null;
         $grants = $current ? Access::permissions($u, $current) : [];
         $active = collect($rows)->firstWhere('id', $current);
 
         return array_merge(parent::share($r), [
+            'appearance' => fn () => Appearance::context($r),
             'user' => $u?->only(['id', 'name', 'kind', 'phone', 'email']),
             'branches' => in_array('branches.switch', $grants) ? $rows : ($active ? [$active] : []),
             'branch' => $active, 'permissions' => $grants,

@@ -1,5 +1,7 @@
 import { Head, Link, useForm } from "@inertiajs/react";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { useState } from "react";
+import { useSuitSlot } from "../theme";
 import { mediaSource } from "../ProductCard";
 import { useShop } from "../shared";
 import "../../css/identity.css";
@@ -17,6 +19,13 @@ export default function Identity({
     staffOtp = false,
 }: Props) {
     const { brand } = useShop();
+    const [reveal, show] = useState(false);
+    const slot = useSuitSlot();
+    const portrait =
+        brand.portrait === "/showroom/looks/black-gold.png"
+            ? "/showroom/looks/" + slot + "-gold.png"
+            : brand.portrait;
+    const studio = brand["studio_" + slot];
     const form = useForm({
         name: "",
         phone: "",
@@ -55,18 +64,33 @@ export default function Identity({
         <main className="page identity-form">
             <Head title={title} />
             <section className="identity-shell">
-                <aside
-                    aria-hidden="true"
-                    className="identity-portrait"
-                    style={{
-                        backgroundImage: 'url("' + brand.studio_black + '")',
-                    }}
-                >
-                    <img
-                        alt=""
-                        src={brand.portrait}
-                        {...mediaSource(brand.portrait, "450px")}
-                    />
+                <aside aria-hidden="true" className="identity-portrait">
+                    {studio && (
+                        <img
+                            key={studio}
+                            alt=""
+                            className="identity-studio"
+                            loading="lazy"
+                            src={studio}
+                            {...mediaSource(studio, "450px")}
+                            onError={(e) =>
+                                (e.currentTarget.style.display = "none")
+                            }
+                        />
+                    )}
+                    {portrait && (
+                        <img
+                            key={portrait}
+                            alt=""
+                            className="identity-model"
+                            loading="lazy"
+                            src={portrait}
+                            {...mediaSource(portrait, "450px")}
+                            onError={(e) =>
+                                (e.currentTarget.style.display = "none")
+                            }
+                        />
+                    )}
                 </aside>
                 <div className="identity-box">
                     <div className="eyebrow row">
@@ -103,6 +127,8 @@ export default function Identity({
                             className="stack"
                             onSubmit={(e) => {
                                 e.preventDefault();
+                                if (form.processing) return;
+                                show(false);
                                 form.post(action, {
                                     onFinish: () =>
                                         form.reset(
@@ -119,6 +145,8 @@ export default function Identity({
                                         {"Full name"}
                                         <input
                                             required
+                                            name="name"
+                                            maxLength={120}
                                             autoComplete="name"
                                             value={form.data.name}
                                             onChange={(e) =>
@@ -133,6 +161,9 @@ export default function Identity({
                                         {"Phone"}
                                         <input
                                             type="tel"
+                                            name="phone"
+                                            maxLength={32}
+                                            placeholder={brand.phone_code}
                                             required
                                             autoComplete="tel"
                                             minLength={7}
@@ -155,6 +186,8 @@ export default function Identity({
                                         required
                                         pattern="[0-9]{6}"
                                         inputMode="numeric"
+                                        name="code"
+                                        maxLength={6}
                                         autoComplete="one-time-code"
                                         value={form.data.code}
                                         onChange={(e) =>
@@ -167,6 +200,8 @@ export default function Identity({
                                     <label>
                                         {"Email address"}
                                         <input
+                                            name="email"
+                                            maxLength={255}
                                             autoComplete="username"
                                             type="email"
                                             required
@@ -190,7 +225,7 @@ export default function Identity({
                                                 ? "new-password"
                                                 : "current-password"
                                         }
-                                        type="password"
+                                        type={reveal ? "text" : "password"}
                                         required
                                         minLength={isNew ? 10 : undefined}
                                         placeholder={
@@ -198,6 +233,7 @@ export default function Identity({
                                                 ? "At least 10 characters"
                                                 : ""
                                         }
+                                        name="password"
                                         value={form.data.password}
                                         onChange={(e) =>
                                             form.setData(
@@ -213,8 +249,9 @@ export default function Identity({
                                     {"Repeat password"}
                                     <input
                                         autoComplete="new-password"
-                                        type="password"
+                                        type={reveal ? "text" : "password"}
                                         required
+                                        name="password_confirmation"
                                         value={form.data.password_confirmation}
                                         onChange={(e) =>
                                             form.setData(
@@ -225,13 +262,30 @@ export default function Identity({
                                     />
                                 </label>
                             )}
+                            {!["otp", "password.request"].includes(mode) && (
+                                <button
+                                    type="button"
+                                    className="identity-link row"
+                                    onClick={() => show(!reveal)}
+                                    aria-pressed={reveal}
+                                >
+                                    {reveal ? (
+                                        <EyeOff size={16} />
+                                    ) : (
+                                        <Eye size={16} />
+                                    )}{" "}
+                                    {reveal ? "Hide" : "Show"}{" "}
+                                    {isNew ? "passwords" : "password"}
+                                </button>
+                            )}
                             {["login", "staff.login"].includes(mode) && (
                                 <Link href="/forgot-password">
                                     {"Forgot your password?"}
                                 </Link>
                             )}
                             <button className="btn" disabled={form.processing}>
-                                {cta} <ArrowRight size={17} />
+                                {form.processing ? "Please wait…" : cta}{" "}
+                                <ArrowRight size={17} />
                             </button>
                         </form>
                     )}

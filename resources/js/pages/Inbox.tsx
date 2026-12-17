@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Head, Link, router } from "@inertiajs/react";
 import { ArrowLeft, ArrowUpRight, CheckCheck, MailOpen } from "lucide-react";
 import { useShop, localDate, region } from "../shared";
@@ -21,9 +22,13 @@ export default function Inbox({ messages }: { messages: Messages }) {
     const { user, unread } = useShop();
     const customer = user?.kind === "customer";
     const title = "Inbox";
+    const [pending, setPending] = useState(false);
     function read(id?: number, url?: string) {
+        if (pending) return;
+        setPending(true);
         router.post("/inbox/read", id ? { id } : {}, {
             preserveScroll: true,
+            onFinish: () => setPending(false),
             onSuccess: () => {
                 if (url) router.visit(url);
             },
@@ -46,12 +51,16 @@ export default function Inbox({ messages }: { messages: Messages }) {
                     <h1>{title}</h1>
                 </div>
                 {!!unread && (
-                    <button className="btn secondary sm" onClick={() => read()}>
+                    <button
+                        disabled={pending}
+                        className="btn secondary sm"
+                        onClick={() => read()}
+                    >
                         <CheckCheck size={17} /> {"Mark all as read"}
                     </button>
                 )}
             </header>
-            <section className="panel">
+            <section aria-busy={pending} className="panel">
                 {messages.data.map((m) => (
                     <article className="noteline stack" key={m.id}>
                         <div className="between">
@@ -76,6 +85,7 @@ export default function Inbox({ messages }: { messages: Messages }) {
                         <div className="row">
                             {m.url && /^\/(?![\\/])/.test(m.url) && (
                                 <button
+                                    disabled={pending}
                                     className="btn sm secondary"
                                     onClick={() =>
                                         m.read_at
@@ -88,6 +98,7 @@ export default function Inbox({ messages }: { messages: Messages }) {
                             )}
                             {!m.read_at && (
                                 <button
+                                    disabled={pending}
                                     className="linky"
                                     onClick={() => read(m.id)}
                                 >

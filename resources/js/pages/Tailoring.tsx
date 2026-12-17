@@ -2,7 +2,15 @@ import { Head, Link } from "@inertiajs/react";
 import { useState } from "react";
 import { Scissors, Plus } from "lucide-react";
 import { useShop, money } from "../shared";
-import { Post, Field, Check, Staff, Fold, type Row } from "./WorkshopForms";
+import {
+    Post,
+    Field,
+    Check,
+    Staff,
+    Fold,
+    stamp,
+    type Row,
+} from "./WorkshopForms";
 
 const names: Record<string, string> = {
     draft: "Planning",
@@ -64,9 +72,13 @@ function MyTickets({ jobs }: { jobs: Row[] }) {
                         <>
                             {j.due_date && (
                                 <p>
-                                    Agreed date · <b>{j.due_date}</b>
+                                    Agreed date · <b>{stamp(j.due_date)}</b>
                                     {j.original_due_date !== j.due_date && (
-                                        <> (originally {j.original_due_date})</>
+                                        <>
+                                            {" "}
+                                            (originally{" "}
+                                            {stamp(j.original_due_date)})
+                                        </>
                                     )}
                                 </p>
                             )}
@@ -291,6 +303,7 @@ export default function Tailoring(props: Row) {
     );
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState(params.get("filter") || "current");
+    const [ticketPage, setTicketPage] = useState(0);
     if (personal) return <MyTickets jobs={jobs} />;
     const current = (j: Row) => !["cancelled", "completed"].includes(j.status);
     const late = (j: Row) =>
@@ -312,6 +325,8 @@ export default function Tailoring(props: Row) {
                 .toLowerCase()
                 .includes(search.toLowerCase()),
     );
+    const last = Math.max(0, Math.ceil(rows.length / 30) - 1);
+    const page = Math.min(ticketPage, last);
     return (
         <div className="page stack wm-board">
             <Head title="Workshop" />
@@ -327,7 +342,11 @@ export default function Tailoring(props: Row) {
                         </Link>
                     )}
                     {can("jobs.create") && (
-                        <button className="btn" onClick={() => setOpen(!open)}>
+                        <button
+                            className="btn"
+                            aria-expanded={open}
+                            onClick={() => setOpen(!open)}
+                        >
                             {!open && <Plus size={17} />}
                             {open ? "Close form" : "New ticket"}
                         </button>
@@ -338,17 +357,36 @@ export default function Tailoring(props: Row) {
             <div className="wm-strip">
                 {[
                     ["Current tickets", active.length],
-                    ["Blocked", active.filter((j: Row) => j.blocked).length],
+                    [
+                        "Blocked",
+                        active.filter(
+                            (j: Row) => j.blocked && j.status !== "ready",
+                        ).length,
+                    ],
                     ["Overdue", active.filter(late).length],
                     [
                         "Ready to collect",
                         active.filter((j: Row) => j.status === "ready").length,
                     ],
-                ].map(([title, value]) => (
-                    <div key={title}>
-                        <p>{title}</p>
+                ].map(([title, value], i) => (
+                    <button
+                        type="button"
+                        key={title}
+                        aria-pressed={
+                            filter ===
+                            ["current", "blocked", "late", "ready"][i]
+                        }
+                        onClick={() => {
+                            setFilter(
+                                ["current", "blocked", "late", "ready"][i],
+                            );
+                            setSearch("");
+                            setTicketPage(0);
+                        }}
+                    >
+                        <span>{title}</span>
                         <strong>{value}</strong>
-                    </div>
+                    </button>
                 ))}
             </div>
             <div className="panel stack">
@@ -358,7 +396,10 @@ export default function Tailoring(props: Row) {
                         <input
                             type="search"
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setTicketPage(0);
+                            }}
                             placeholder="Ticket, wearer, phone or group"
                         />
                     </label>
@@ -366,7 +407,10 @@ export default function Tailoring(props: Row) {
                         Show
                         <select
                             value={filter}
-                            onChange={(e) => setFilter(e.target.value)}
+                            onChange={(e) => {
+                                setFilter(e.target.value);
+                                setTicketPage(0);
+                            }}
                         >
                             {Object.entries({
                                 current: "Current tickets",
@@ -383,10 +427,39 @@ export default function Tailoring(props: Row) {
                         </select>
                     </label>
                 </div>
+                <div className="between">
+                    <span role="status">{rows.length} matching tickets</span>
+                    {last > 0 && (
+                        <nav aria-label="Workshop pages" className="row">
+                            <button
+                                className="btn secondary sm"
+                                disabled={page === 0}
+                                onClick={() => setTicketPage(page - 1)}
+                            >
+                                Previous
+                            </button>
+                            <span>
+                                Page {page + 1} of {last + 1}
+                            </span>
+                            <button
+                                className="btn secondary sm"
+                                disabled={page === last}
+                                onClick={() => setTicketPage(page + 1)}
+                            >
+                                Next
+                            </button>
+                        </nav>
+                    )}
+                </div>
                 {!rows.length ? (
                     <p className="muted">No tickets in this view.</p>
                 ) : (
-                    <div className="table-wrap">
+                    <div
+                        className="table-wrap"
+                        role="region"
+                        tabIndex={0}
+                        aria-label="Tailoring jobs"
+                    >
                         <table>
                             <thead>
                                 <tr>
@@ -398,37 +471,49 @@ export default function Tailoring(props: Row) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {rows.map((j: Row) => (
-                                    <tr key={j.id}>
-                                        <td>
-                                            <Link
-                                                href={"/desk/tailoring/" + j.id}
+                                {rows
+                                    .slice(page * 30, (page + 1) * 30)
+                                    .map((j: Row) => (
+                                        <tr key={j.id}>
+                                            <td>
+                                                <Link
+                                                    href={
+                                                        "/desk/tailoring/" +
+                                                        j.id
+                                                    }
+                                                >
+                                                    <b>{j.number}</b>
+                                                </Link>
+                                                <br />
+                                                {j.party}
+                                            </td>
+                                            <td>
+                                                {j.wearer ?? "—"}
+                                                <br />
+                                                {j.phone}
+                                            </td>
+                                            <td>
+                                                {names[j.status]}
+                                                {j.blocked && (
+                                                    <span className="error">
+                                                        {" "}
+                                                        · Blocked
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td
+                                                className={
+                                                    late(j) ? "error" : ""
+                                                }
                                             >
-                                                <b>{j.number}</b>
-                                            </Link>
-                                            <br />
-                                            {j.party}
-                                        </td>
-                                        <td>
-                                            {j.wearer ?? "—"}
-                                            <br />
-                                            {j.phone}
-                                        </td>
-                                        <td>
-                                            {names[j.status]}
-                                            {j.blocked && (
-                                                <span className="error">
-                                                    {" "}
-                                                    · Blocked
-                                                </span>
-                                            )}
-                                        </td>
-                                        <td className={late(j) ? "error" : ""}>
-                                            {j.due_date ?? "Unscheduled"}
-                                        </td>
-                                        <td>{j.event_date ?? "—"}</td>
-                                    </tr>
-                                ))}
+                                                {late(j) && "Overdue · "}
+                                                {j.due_date
+                                                    ? stamp(j.due_date)
+                                                    : "Unscheduled"}
+                                            </td>
+                                            <td>{stamp(j.event_date)}</td>
+                                        </tr>
+                                    ))}
                             </tbody>
                         </table>
                     </div>

@@ -70,7 +70,7 @@ try {
         }
     console.log("Nine matching full-body outfits");
     await customer.setViewportSize({ width: 390, height: 844 });
-    await button(customer, "Shop the Look").click();
+    await button(customer, "Shop the look").click();
     await customer.waitForURL("**/bag");
     assert.equal(await customer.locator(".bag-item").count(), 2);
     await customer.locator('a[href^="/checkout"]').click();

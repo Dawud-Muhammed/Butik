@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 /** The setup wizard and settings editor share field labels, options and validation. */
 final class SettingFields
 {
-    public const MEDIA = ['icon', 'logo', 'studio_black', 'studio_white', 'studio_blue', 'portrait', 'tailoring_image'];
+    public const MEDIA = ['icon', 'logo', 'studio_black', 'studio_white', 'studio_blue', 'portrait', 'tailoring_image', 'workshop_black', 'workshop_blue', 'workshop_white'];
 
     public const SECTIONS = [
         'Identity' => [
@@ -94,6 +94,12 @@ final class SettingFields
             'footer' => ['Receipt footer', 'textarea', 'nullable|string|max:180'],
         ],
         'Appearance' => [
+            'default_suit' => ['Starting suit', ['black', 'white', 'blue']],
+            'workshop_title' => ['Workshop heading', 'text', 'required|string|max:60'],
+            'workshop_label' => ['Workshop label', 'text', 'required|string|max:45'],
+            'workshop_black' => ['Midnight workshop', 'image', '5 MB maximum'],
+            'workshop_blue' => ['Royal workshop', 'image', '5 MB maximum'],
+            'workshop_white' => ['Ivory workshop', 'image', '5 MB maximum'],
             'typography' => ['Type pairing', ['editorial', 'classic', 'modern']],
             'ink' => ['Dark background', 'color', 'required|regex:/^#[a-f0-9]{6}$/iD'],
             'paper' => ['Light background', 'color', 'required|regex:/^#[a-f0-9]{6}$/iD'],

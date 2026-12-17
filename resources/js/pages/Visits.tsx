@@ -12,6 +12,7 @@ import {
     Phone,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useConfirmation } from "../SharedControls";
 import { useShop, region, localDate } from "../shared";
 import "../../css/visits.css";
 
@@ -130,6 +131,7 @@ function Planner(p: Props) {
     const [staff, setStaff] = useState("");
     const [error, setError] = useState("");
     const [saving, setSaving] = useState(false);
+    const [loading, load] = useState(false);
     const slots = (d: Day | undefined) =>
         d?.slots.filter((t) => !staff || t.staff.includes(+staff)) || [];
     const [selected, pick] = useState("");
@@ -141,6 +143,8 @@ function Planner(p: Props) {
         week[0];
     const show = !desk || !!moving || !!job || walk || p.openPlanner;
     function navigate(nextWeek: number, nextBranch?: number) {
+        if (loading || saving) return;
+        load(true);
         pick("");
         choose("");
         setError("");
@@ -153,7 +157,11 @@ function Planner(p: Props) {
                 move: moving?.id,
                 new: desk ? 1 : undefined,
             },
-            { preserveState: true, preserveScroll: true },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onFinish: () => load(false),
+            },
         );
     }
     if (!place)
@@ -181,9 +189,16 @@ function Planner(p: Props) {
             </summary>
             <form
                 className="visits-split"
+                aria-busy={saving || loading}
                 onSubmit={(e) => {
                     e.preventDefault();
-                    if (!walk && (!hour || !date))
+                    if (saving || loading) return;
+                    if (
+                        !walk &&
+                        (!hour ||
+                            !date ||
+                            !slots(date).some((slot) => slot.time === hour))
+                    )
                         return setError("Select a day and time to continue.");
                     const form = new FormData(e.currentTarget);
                     const values = {
@@ -243,6 +258,9 @@ function Planner(p: Props) {
                             </select>
                         </label>
                     )}
+                    {loading && (
+                        <small role="status">Checking availability…</small>
+                    )}
                     <div className="visits-location">
                         <MapPin size={20} />
                         <div>
@@ -261,11 +279,17 @@ function Planner(p: Props) {
                     </div>
                     {!desk && !moving && (
                         <small className="muted">
-                            Book up to {p.rules.horizon_days} days ahead with{" "}
-                            {p.rules.lead_minutes} minutes’ notice. Up to{" "}
-                            {p.rules.max_requests} upcoming measurement visits.
-                            Allow {p.rules.change_notice_minutes} minutes for
-                            changes. Call ahead for walk-ins.
+                            Book up to {p.rules.horizon_days}{" "}
+                            {p.rules.horizon_days === 1 ? "day" : "days"} ahead
+                            {p.rules.lead_minutes > 0 &&
+                                ` with ${p.rules.lead_minutes} ${p.rules.lead_minutes === 1 ? "minute’s" : "minutes’"} notice`}
+                            . You can have up to {p.rules.max_requests} upcoming
+                            measurement{" "}
+                            {p.rules.max_requests === 1 ? "visit" : "visits"}.{" "}
+                            {p.rules.change_notice_minutes > 0
+                                ? `Change or cancel at least ${p.rules.change_notice_minutes} ${p.rules.change_notice_minutes === 1 ? "minute" : "minutes"} before your visit.`
+                                : "Change or cancel before your visit starts."}{" "}
+                            Call ahead for walk-ins.
                         </small>
                     )}
                     {desk && (
@@ -313,7 +337,7 @@ function Planner(p: Props) {
                                 <button
                                     className="visits-arrow"
                                     type="button"
-                                    disabled={!offset}
+                                    disabled={!offset || loading || saving}
                                     onClick={() => navigate(offset - 1)}
                                     aria-label="Previous week"
                                 >
@@ -325,18 +349,47 @@ function Planner(p: Props) {
                                 <button
                                     className="visits-arrow"
                                     type="button"
-                                    disabled={offset >= p.rules.max_week}
+                                    disabled={
+                                        offset >= p.rules.max_week ||
+                                        loading ||
+                                        saving
+                                    }
                                     onClick={() => navigate(offset + 1)}
                                     aria-label="Next week"
                                 >
                                     <ChevronRight size={17} />
                                 </button>
                             </div>
-                            <div className="visits-days">
+                            <div
+                                className="visits-days"
+                                role="group"
+                                aria-label="Choose a date"
+                            >
                                 {week.map((d) => (
                                     <button
                                         type="button"
                                         key={d.date}
+                                        aria-current={
+                                            d.date === p.today
+                                                ? "date"
+                                                : undefined
+                                        }
+                                        data-closed={d.closed}
+                                        aria-label={
+                                            when(d.date, p.rules) +
+                                            (d.date === p.today
+                                                ? " · Today"
+                                                : "") +
+                                            (d.date < p.today
+                                                ? " · Past"
+                                                : d.closed
+                                                  ? " · Closed"
+                                                  : !slots(d).length
+                                                    ? " · No open times"
+                                                    : " · " +
+                                                      slots(d).length +
+                                                      " available times")
+                                        }
                                         title={
                                             d.closed
                                                 ? "Branch closed"
@@ -345,7 +398,11 @@ function Planner(p: Props) {
                                                     when(d.date, p.rules)
                                                   : "No open times"
                                         }
-                                        disabled={!slots(d).length}
+                                        disabled={
+                                            loading ||
+                                            saving ||
+                                            !slots(d).length
+                                        }
                                         aria-pressed={
                                             d.date === date?.date &&
                                             slots(d).length > 0
@@ -368,17 +425,26 @@ function Planner(p: Props) {
                                     </button>
                                 ))}
                             </div>
+                            <small className="muted">
+                                Underlined day · Today. Crossed out ·
+                                Unavailable. Dashed edge · Closed.
+                            </small>
                             {slots(date).length > 0 ? (
                                 <>
                                     <div className="row">
                                         <Clock size={15} /> {"Available times"}{" "}
-                                        ·{p.rules.timezone}
+                                        · {p.rules.timezone}
                                     </div>
-                                    <div className="visits-times">
+                                    <div
+                                        className="visits-times"
+                                        role="group"
+                                        aria-label="Choose a time"
+                                    >
                                         {slots(date).map((t) => (
                                             <button
                                                 type="button"
                                                 key={t.time}
+                                                disabled={loading || saving}
                                                 aria-pressed={hour === t.time}
                                                 onClick={() => {
                                                     choose(t.time);
@@ -452,7 +518,7 @@ function Planner(p: Props) {
                             </label>
                         </>
                     )}
-                    <div className="visits-summary">
+                    <div className="visits-summary" aria-live="polite">
                         <div className="row">
                             <CalendarDays size={17} />
                             <strong>
@@ -487,7 +553,15 @@ function Planner(p: Props) {
                     )}
                     <button
                         className="btn"
-                        disabled={saving || (!walk && !hour)}
+                        disabled={
+                            loading ||
+                            saving ||
+                            (!walk &&
+                                (!hour ||
+                                    !slots(date).some(
+                                        (slot) => slot.time === hour,
+                                    )))
+                        }
                     >
                         {saving
                             ? "Saving…"
@@ -528,6 +602,7 @@ function VisitRow({ v, desk, now }: { v: Visit; desk: boolean; now: number }) {
             : start > now + (v.context.change_notice_minutes ?? 0) * 60000;
     const baseUrl = base(desk);
     function change(action: string, reason = "") {
+        if (busy) return;
         setBusy(true);
         setError("");
         router.post(
@@ -542,7 +617,7 @@ function VisitRow({ v, desk, now }: { v: Visit; desk: boolean; now: number }) {
         );
     }
     return (
-        <article className="visits-record stack">
+        <article aria-busy={busy} className="visits-record stack">
             <div className="between">
                 <div>
                     <span className="eyebrow">
@@ -704,6 +779,7 @@ function VisitRow({ v, desk, now }: { v: Visit; desk: boolean; now: number }) {
                         </Link>
                     )}
             </div>
+            {busy && <p role="status">Updating visit…</p>}
             {mode && (
                 <form
                     className="stack"
@@ -718,6 +794,13 @@ function VisitRow({ v, desk, now }: { v: Visit; desk: boolean; now: number }) {
                         );
                     }}
                 >
+                    {mode === "cancel" && (
+                        <p>
+                            This will release the appointment at{" "}
+                            {when(v.starts_at, v.context)}. A new booking will
+                            depend on availability.
+                        </p>
+                    )}
                     <label>
                         {mode === "follow_up"
                             ? "Contact outcome and next steps"
@@ -734,8 +817,23 @@ function VisitRow({ v, desk, now }: { v: Visit; desk: boolean; now: number }) {
                         />
                     </label>
                     <div className="row">
-                        <button className="btn sm" disabled={busy}>
-                            Confirm {words(mode)}
+                        <button
+                            className={
+                                "btn sm " +
+                                (mode === "follow_up" ? "" : "danger")
+                            }
+                            disabled={busy}
+                        >
+                            {mode === "follow_up" ? null : (
+                                <CircleAlert size={16} aria-hidden />
+                            )}
+                            {mode === "cancel"
+                                ? "Confirm cancellation"
+                                : mode === "no_show"
+                                  ? "Confirm missed visit"
+                                  : mode === "close"
+                                    ? "Finish without job"
+                                    : "Save follow-up"}
                         </button>
                         <button
                             type="button"
@@ -777,9 +875,12 @@ function VisitRow({ v, desk, now }: { v: Visit; desk: boolean; now: number }) {
 
 function Closures({ roster, blocks, today, rules }: Props) {
     const [error, setError] = useState("");
+    const [busy, wait] = useState(false);
+    const [confirmAction, confirmation] = useConfirmation();
     return (
         <details className="panel visits-planner">
             <summary>Manage time off and branch closures</summary>
+            {confirmation}
             <p className="muted">
                 Move existing visits first. Time off blocks that staff member’s
                 calendar at all branches. Use 00:00 – 23:59 for a full day.
@@ -788,14 +889,17 @@ function Closures({ roster, blocks, today, rules }: Props) {
                 className="stack"
                 onSubmit={(e) => {
                     e.preventDefault();
+                    if (busy) return;
                     const form = e.currentTarget;
                     setError("");
+                    wait(true);
                     router.post(
                         "/desk/appointments/block",
                         Object.fromEntries(new FormData(form)),
                         {
                             preserveScroll: true,
                             onSuccess: () => form.reset(),
+                            onFinish: () => wait(false),
                             onError: (err) =>
                                 setError(Object.values(err).join(" ")),
                         },
@@ -847,7 +951,9 @@ function Closures({ roster, blocks, today, rules }: Props) {
                     </p>
                 )}
                 <div>
-                    <button className="btn sm">Block time</button>
+                    <button className="btn sm" disabled={busy}>
+                        {busy ? "Updating calendar…" : "Block time"}
+                    </button>
                 </div>
             </form>
             {blocks.map((b) => (
@@ -860,13 +966,33 @@ function Closures({ roster, blocks, today, rules }: Props) {
                     </div>
                     <button
                         className="btn sm secondary"
-                        onClick={() =>
+                        disabled={busy}
+                        onClick={async () => {
+                            if (
+                                !(await confirmAction({
+                                    title: "Release blocked time?",
+                                    message:
+                                        (b.person || "Entire branch") +
+                                        " · " +
+                                        when(b.starts_at, rules) +
+                                        " – " +
+                                        time(b.ends_at, rules) +
+                                        ". Eligible times may become available for bookings.",
+                                    action: "Release time",
+                                    danger: true,
+                                }))
+                            )
+                                return;
+                            wait(true);
                             router.post(
                                 "/desk/appointments/block/" + b.id,
                                 {},
-                                { preserveScroll: true },
-                            )
-                        }
+                                {
+                                    preserveScroll: true,
+                                    onFinish: () => wait(false),
+                                },
+                            );
+                        }}
                     >
                         Release
                     </button>
@@ -881,9 +1007,20 @@ export default function Visits(p: Props) {
     const [now, setNow] = useState(p.serverTime);
     useEffect(() => {
         const offset = p.serverTime - Date.now();
-        setNow(p.serverTime);
-        const timer = setInterval(() => setNow(Date.now() + offset), 15000);
-        return () => clearInterval(timer);
+        let timer: number | undefined;
+        function resume() {
+            clearInterval(timer);
+            if (document.hidden) return;
+            const update = () => setNow(Date.now() + offset);
+            update();
+            timer = window.setInterval(update, 15000);
+        }
+        resume();
+        document.addEventListener("visibilitychange", resume);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener("visibilitychange", resume);
+        };
     }, [p.serverTime]);
     const title = p.desk ? "Appointments" : "Book a measurement";
     const { visits, desk } = p;
