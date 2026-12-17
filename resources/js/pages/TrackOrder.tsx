@@ -1,5 +1,5 @@
 import { Head } from "@inertiajs/react";
-import { money } from "../shared";
+import { hasBranchPhone, money } from "../shared";
 import { MapPin, Phone } from "lucide-react";
 export default function TrackOrder({ order, branch }: any) {
     return (
@@ -43,8 +43,12 @@ export default function TrackOrder({ order, branch }: any) {
                 <div className="row">
                     <MapPin size={17} />
                     {branch.address}
-                    <Phone size={17} />
-                    <a href={"tel:" + branch.phone}>{branch.phone}</a>
+                    {hasBranchPhone(branch.phone) && (
+                        <>
+                            <Phone size={17} />
+                            <a href={"tel:" + branch.phone}>{branch.phone}</a>
+                        </>
+                    )}
                 </div>
                 <small>Keep this read-only link private.</small>
             </section>

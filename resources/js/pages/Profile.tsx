@@ -3,7 +3,13 @@ import { useShop } from "../shared";
 import ThemePicker from "../ThemePicker";
 import "../../css/identity.css";
 
-export default function Profile({ emailOtp }: { emailOtp: boolean }) {
+export default function Profile({
+    emailOtp,
+    canUseEmailOtp,
+}: {
+    emailOtp: boolean;
+    canUseEmailOtp: boolean;
+}) {
     const { user } = useShop();
     const f = useForm({
         name: user?.name ?? "",
@@ -70,21 +76,24 @@ export default function Profile({ emailOtp }: { emailOtp: boolean }) {
                 </div>
                 <fieldset className="stack">
                     <legend>Sign-in security</legend>
-                    <label className="identity-check">
-                        <input
-                            name="email_otp"
-                            type="checkbox"
-                            checked={f.data.email_otp}
-                            onChange={(e) =>
-                                f.setData("email_otp", e.target.checked)
-                            }
-                        />
-                        Always request an email code at sign-in
-                    </label>
+                    {canUseEmailOtp && (
+                        <label className="identity-check">
+                            <input
+                                name="email_otp"
+                                type="checkbox"
+                                checked={f.data.email_otp}
+                                onChange={(e) =>
+                                    f.setData("email_otp", e.target.checked)
+                                }
+                            />
+                            Always request an email code at sign-in
+                        </label>
+                    )}
                     <p className="identity-note">
-                        Owner and payment approvals require a sign-in code
-                        regardless of this preference. Changing security
-                        settings signs you out on all devices.
+                        {canUseEmailOtp
+                            ? "Owner and payment approvals require a sign-in code regardless of this preference."
+                            : "This demo account has no inbox for sign-in codes."}{" "}
+                        Changing security settings signs you out on all devices.
                     </p>
                     <div className="grid2">
                         <label>

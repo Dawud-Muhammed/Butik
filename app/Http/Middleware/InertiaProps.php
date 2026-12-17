@@ -25,6 +25,7 @@ class InertiaProps extends Middleware
 
         return array_merge(parent::share($r), [
             'appearance' => fn () => Appearance::context($r),
+            'canTestMail' => $u?->kind === 'owner' && config('mail.default') === 'gmail',
             'user' => $u?->only(['id', 'name', 'kind', 'phone', 'email']),
             'branches' => in_array('branches.switch', $grants) ? $rows : ($active ? [$active] : []),
             'branch' => $active, 'permissions' => $grants,

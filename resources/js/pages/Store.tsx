@@ -1,7 +1,7 @@
 import { Cards, Wishlist, Bag, Collection, Detail } from "../Shopping";
 import { Link } from "@inertiajs/react";
 import { ArrowUpRight, MapPin } from "lucide-react";
-import { money, useShop } from "../shared";
+import { hasBranchPhone, money, useShop } from "../shared";
 import { useSuitSlot } from "../theme";
 import Showroom from "../Showroom";
 import "../../css/shop.css";
@@ -163,9 +163,11 @@ function Visit({ locations, products }: Props) {
                                 : "Open daily"}
                         </div>
                         <div className="row">
-                            <a className="linky" href={"tel:" + b.phone}>
-                                {b.phone}
-                            </a>
+                            {hasBranchPhone(b.phone) && (
+                                <a className="linky" href={"tel:" + b.phone}>
+                                    {b.phone}
+                                </a>
+                            )}
                             {b.pickup && <span className="badge">Pickup</span>}
                             {b.delivery && (
                                 <span className="badge">

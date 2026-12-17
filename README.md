@@ -40,3 +40,9 @@ bash tests/recovery.sh
 ```
 
 `npm run lint` runs Prettier checks and `npm run check` for TypeScript. Use `npm run format` to apply formatting. Card and responsive checks change the demo wishlist and store screenshots in `storage/app/private/review`. On a disposable demo, `BUTIK_WRITE_DEMO=yes npm run smoke` completes a real local order and consumes sample stock. The same flag with `npm run test:discovery` publishes a local test revision. See [review notes](docs/review/checklist.md).
+
+## Email on Vercel
+
+Set `GOOGLE_MAILER_CLIENT_ID`, `GOOGLE_MAILER_CLIENT_SECRET`, `GOOGLE_MAILER_REFRESH_TOKEN` and `MAIL_FROM_ADDRESS` as sensitive production variables. Use a Gmail account with the Gmail API enabled and a refresh token authorized for `gmail.send`. The sender address must match that account. Keep these credentials out of the repository and client bundle.
+
+The hosted demo uses in-memory mail during setup and Gmail for application requests. Reserved example domains such as `.test` cannot receive messages. Owners can open settings and select **Send test email** to check the configured sender’s inbox. Staff sign in directly at `/staff/login`.

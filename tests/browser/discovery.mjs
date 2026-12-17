@@ -12,6 +12,21 @@ async function screens(p, path, name) {
     const response = await p.goto(path, { waitUntil: "networkidle" });
     assert.equal(response.status(), 200, path);
     if (!path.startsWith("/desk/")) {
+        await p.locator(".shop-footer").waitFor();
+        assert.equal(
+            await p.locator('a[href="/staff/login"]').count(),
+            0,
+            path,
+        );
+        assert.equal(
+            await p
+                .locator(
+                    'a[href="tel:+251900000000"], a[href="tel:+251900000001"]',
+                )
+                .count(),
+            0,
+            path,
+        );
         const facts = p.locator('script[type="application/ld+json"]');
         assert.equal(await facts.count(), 1);
         assert(JSON.parse(await facts.textContent())["@graph"].length);

@@ -1,7 +1,7 @@
 import { Head, Link } from "@inertiajs/react";
 import { useState } from "react";
 import { Scissors, Plus } from "lucide-react";
-import { useShop, money } from "../shared";
+import { hasBranchPhone, useShop, money } from "../shared";
 import {
     Post,
     Field,
@@ -117,7 +117,9 @@ function MyTickets({ jobs }: { jobs: Row[] }) {
                                 Order & payments
                             </Link>
                         )}
-                        <a href={"tel:" + j.phone}>Call {j.branch}</a>
+                        {hasBranchPhone(j.phone) && (
+                            <a href={"tel:" + j.phone}>Call {j.branch}</a>
+                        )}
                     </div>
                 </section>
             ))}

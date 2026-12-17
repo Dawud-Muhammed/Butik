@@ -167,14 +167,21 @@ class IdentityController extends Controller
     public function profile(Request $request)
     {
         $user = $request->user();
+        $canUseEmailOtp = Access::canUseEmailOtp($user);
         if ($request->isMethod('GET')) {
-            return Inertia::render('Profile', ['emailOtp' => $user->email_otp]);
+            return Inertia::render('Profile', [
+                'canUseEmailOtp' => $canUseEmailOtp,
+                'emailOtp' => $canUseEmailOtp && $user->email_otp,
+            ]);
         }
         $data = $request->validate([
             'name' => 'required|string|max:120', 'phone' => 'required|string|max:32|min:7',
             'email_otp' => 'required|boolean', 'current_password' => 'required|current_password',
             'password' => 'nullable|string|confirmed|min:10|max:72',
         ]);
+        if (! $canUseEmailOtp && $data['email_otp']) {
+            throw ValidationException::withMessages(['email_otp' => 'This demo account cannot receive email codes.']);
+        }
         $logout = (bool) ($data['password'] ?? null) || $user->email_otp !== $data['email_otp'];
         Phone::check($request->phone);
         DB::transaction(function () use ($data, $user, $logout) {

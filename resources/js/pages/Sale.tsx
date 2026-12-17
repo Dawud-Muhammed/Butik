@@ -11,6 +11,7 @@ import {
     ShieldCheck,
 } from "lucide-react";
 import {
+    hasBranchPhone,
     money as formatMoney,
     major,
     step,
@@ -432,8 +433,10 @@ export default function Sale({
                         )}
                         <div className="row">
                             <MapPin size={17} />
-                            {shop.address} ·{" "}
-                            <a href={"tel:" + shop.phone}>{shop.phone}</a>
+                            {shop.address}
+                            {hasBranchPhone(shop.phone) && (
+                                <a href={"tel:" + shop.phone}>{shop.phone}</a>
+                            )}
                         </div>
                         {o.handover && (
                             <p>
@@ -840,8 +843,9 @@ export default function Sale({
                             <p>{o.payment_help}</p>
                             <p>
                                 Wait for the branch before sending another
-                                payment. Call {shop.phone} if you have more
-                                details.
+                                payment.
+                                {hasBranchPhone(shop.phone) &&
+                                    ` Call ${shop.phone} if you have more details.`}
                             </p>
                             {staff &&
                                 can("payments.reconcile") &&

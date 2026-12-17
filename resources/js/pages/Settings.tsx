@@ -1,3 +1,4 @@
+import TestEmail from "../TestEmail";
 import { useConfirmation, UploadProgress } from "../SharedControls";
 import { Head, Link, router } from "@inertiajs/react";
 import { useEffect, useState, type FormEvent } from "react";
@@ -312,6 +313,7 @@ export default function Settings({
                     </Link>
                 )}
             </div>
+            <TestEmail />
             <div className="settings-tools">
                 <label>
                     <span>

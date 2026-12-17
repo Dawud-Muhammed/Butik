@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useConfirmation } from "../SharedControls";
-import { useShop, region, localDate } from "../shared";
+import { hasBranchPhone, useShop, region, localDate } from "../shared";
 import "../../css/visits.css";
 
 type Staff = { id: number; name: string };
@@ -272,9 +272,16 @@ function Planner(p: Props) {
                                 {clock(place.opens_at, p.rules)} –{" "}
                                 {clock(place.closes_at, p.rules)} ·{" "}
                                 {p.rules.timezone}
-                            </span>{" "}
-                            &nbsp;{" "}
-                            <a href={"tel:" + place.phone}>{place.phone}</a>
+                            </span>
+                            {hasBranchPhone(place.phone) && (
+                                <>
+                                    {" "}
+                                    ·{" "}
+                                    <a href={"tel:" + place.phone}>
+                                        {place.phone}
+                                    </a>
+                                </>
+                            )}
                         </div>
                     </div>
                     {!desk && !moving && (

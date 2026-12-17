@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\GmailTransport;
 use App\Models\User;
 use App\Notifications\AccountMessage;
 use App\Services\Access;
@@ -150,6 +151,13 @@ class TeamController extends Controller
         return back()->with('success', 'Measurer changed. Existing readings and booked visits are unchanged.');
     }
 
+    private function requireInvitationInbox(string $email): void
+    {
+        if (app()->environment('demo') && GmailTransport::isReserved($email)) {
+            throw ValidationException::withMessages(['email' => 'Use a real email address for staff invitations.']);
+        }
+    }
+
     private function deliver(string $email, string $name, string $token)
     {
         try {
@@ -171,6 +179,7 @@ class TeamController extends Controller
         $data = $request->validate(['name' => 'required|string|max:120', 'email' => 'required|email|max:255|unique:users,email',
             'phone' => 'required|string|min:7|max:32', 'grants' => 'required|array|min:1', 'grants.*' => 'required|array|min:1',
             'grants.*.*' => 'integer|min:1']);
+        $this->requireInvitationInbox($data['email']);
         $user = $request->user();
         if ($user->kind !== 'owner') {
             abort_unless(array_keys($data['grants']) === [Desk::branch()], 403);
@@ -215,6 +224,7 @@ class TeamController extends Controller
             if ($action === 'cancel') {
                 $changes['cancelled_at'] = now();
             } else {
+                $this->requireInvitationInbox($row->email);
                 if (User::where('email', $row->email)->exists()) {
                     $this->fail('This email is already registered. Cancel this invitation.');
                 }

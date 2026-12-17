@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\GmailTransport;
 use App\Models\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -130,12 +131,28 @@ final class Access
         return self::notices($user, $notice->branch_id)->where('id', $notice->id)->whereNull('sent_at')->exists();
     }
 
+    public static function canUseEmailOtp(User $user): bool
+    {
+        if (! app()->environment('demo') || ! Settings::demo() || ! config('identity.demo_skip_otp')) {
+            return true;
+        }
+        if ($user->kind === 'customer') {
+            return ! GmailTransport::isReserved($user->email);
+        }
+
+        // Only seeded staff and owners can skip a required code.
+        return ! str_ends_with(strtolower($user->email), '@butik.test');
+    }
+
     public static function needsOtp(User $user): bool
     {
+        if (! self::canUseEmailOtp($user)) {
+            return false;
+        }
         if ($user->email_otp || ($user->kind === 'staff' && Settings::get()['require_staff_otp'])) {
             return true;
         }
-        if (Settings::demo() && config('identity.demo_skip_otp')) {
+        if (app()->environment('local', 'testing') && Settings::demo() && config('identity.demo_skip_otp')) {
             return false;
         }
 

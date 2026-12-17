@@ -14,7 +14,8 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => env('APP_ENV') === 'demo' && env('MAIL_MAILER') !== 'gmail'
+        ? 'array' : env('MAIL_MAILER', 'log'),
 
     /*
     |--------------------------------------------------------------------------
@@ -36,6 +37,13 @@ return [
     */
 
     'mailers' => [
+
+        'gmail' => [
+            'transport' => 'gmail',
+            'client_id' => env('GOOGLE_MAILER_CLIENT_ID'),
+            'client_secret' => env('GOOGLE_MAILER_CLIENT_SECRET'),
+            'refresh_token' => env('GOOGLE_MAILER_REFRESH_TOKEN'),
+        ],
 
         'smtp' => [
             'transport' => 'smtp',

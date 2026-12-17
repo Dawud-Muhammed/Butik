@@ -24,7 +24,7 @@
     @viteReactRefresh
     @vite('resources/js/app.tsx')
 </head>
-<body>
+<body @if(App\Services\Settings::demo()) data-demo @endif>
 @if($seo)
     {{-- The initial, crawlable document uses the same published facts as React. Inertia
          replaces this content when mounted. It stays readable if the bundle fails. --}}

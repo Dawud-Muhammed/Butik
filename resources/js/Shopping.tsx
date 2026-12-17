@@ -3,6 +3,7 @@ import { ArrowRight, Minus, Plus, Trash2, ShoppingBag, X } from "lucide-react";
 import { useEffect, useState, useRef, useMemo, useDeferredValue } from "react";
 import { best, ProductCard, mediaSource, available } from "./ProductCard";
 import {
+    hasBranchPhone,
     money,
     storeKey,
     bag,
@@ -1011,7 +1012,9 @@ export function Bag({
                                     </select>
                                 </label>
                                 <small className="muted">
-                                    {chosen.address} · {chosen.phone}
+                                    {chosen.address}
+                                    {hasBranchPhone(chosen.phone) &&
+                                        ` · ${chosen.phone}`}
                                 </small>
                                 <p>
                                     We’ll confirm availability before you pay.{" "}

@@ -13,5 +13,9 @@ chown nobody:nobody /tmp/views
 DB_URL="${DATABASE_URL_UNPOOLED:-$DATABASE_URL}" php84 deploy/initialize.php
 export DB_URL="$DATABASE_URL"
 unset HOSTED_DEMO_PASSWORD
+# Never send messages while migrating or seeding the demo.
+: "${GOOGLE_MAILER_CLIENT_ID:?Missing Gmail client ID}" "${GOOGLE_MAILER_CLIENT_SECRET:?Missing Gmail client secret}"
+: "${GOOGLE_MAILER_REFRESH_TOKEN:?Missing Gmail refresh token}" "${MAIL_FROM_ADDRESS:?Missing sender address}"
+export MAIL_MAILER=gmail
 php-fpm84 -y /app/deploy/php-fpm.conf
 exec nginx -c /app/deploy/nginx.conf -g 'daemon off;'

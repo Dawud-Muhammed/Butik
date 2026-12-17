@@ -27,7 +27,9 @@
             <p>{{ implode(' · ', array_filter([$branch->pickup ? 'Pickup available' : null, $branch->delivery ? 'Delivery available' : null])) }}</p>
             <p>Allow about {{ $branch->measurement_minutes }} minutes for measurements and {{ $branch->fitting_minutes }} minutes for a fitting.</p>
             <p>Standard tailoring deposit at this branch · {{ $branch->deposit_percent }}% of the accepted quote.</p>
-            <a class="linky" href="tel:{{ $branch->phone }}">Call {{ $branch->name }}</a>
+            @unless(App\Services\Settings::demo() && in_array($branch->phone, ['+251900000000', '+251900000001'], true))
+                <a class="linky" href="tel:{{ $branch->phone }}">Call {{ $branch->name }}</a>
+            @endunless
         </section>
     @endif
     @foreach($doc['edit']['faq'] as $entry)

@@ -37,6 +37,16 @@ export function configure(brand: Settings) {
 export function region() {
     return active;
 }
+export function hasBranchPhone(phone: string) {
+    // The two BranchSeeder numbers are placeholders only in demo shops.
+    return (
+        !!phone &&
+        !(
+            document.body.hasAttribute("data-demo") &&
+            ["+251900000000", "+251900000001"].includes(phone)
+        )
+    );
+}
 export function step(s = region()) {
     return s.precision ? "0." + "0".repeat(s.precision - 1) + "1" : "1";
 }

@@ -44,6 +44,44 @@ class IdentityTest extends TestCase
         Notification::fake();
     }
 
+    public function test_hosted_demo_skips_email_codes_only_for_fictional_inboxes(): void
+    {
+        config(['identity.demo_skip_otp' => true]);
+        $this->app->instance('env', 'demo');
+        $owner = $this->person('owner');
+        $owner->email_otp = true;
+        $this->assertFalse(Access::canUseEmailOtp($owner));
+        $this->assertFalse(Access::needsOtp($owner));
+
+        $approver = $this->person('reviewer');
+        $this->assertFalse(Access::needsOtp($approver));
+        $approver->email = 'approver@example.org';
+        $this->assertTrue(Access::canUseEmailOtp($approver));
+        $this->assertTrue(Access::needsOtp($approver));
+
+        $customer = $this->person('customer');
+        $customer->email = 'sample@example.com';
+        $customer->email_otp = true;
+        $this->assertFalse(Access::canUseEmailOtp($customer));
+        $this->assertFalse(Access::needsOtp($customer));
+        $customer->email = 'customer@shop.com';
+        $this->assertTrue(Access::needsOtp($customer));
+
+        $this->app->instance('env', 'production');
+        $this->assertTrue(Access::needsOtp($owner));
+    }
+
+    public function test_hosted_demo_rejects_invitations_to_fictional_inboxes(): void
+    {
+        $this->app->instance('env', 'demo');
+        $this->actingAs($this->person('owner'))->withSession(['_token' => 'csrf'])->post('/desk/team/invite', [
+            '_token' => 'csrf', 'name' => 'New hire', 'email' => 'new@example.com', 'phone' => '+251900012345',
+            'grants' => [$this->mainBranch() => [$this->role('Measurer')]],
+        ])->assertSessionHasErrors('email');
+        $this->assertDatabaseMissing('staff_invitations', ['email' => 'new@example.com']);
+        Notification::assertNothingSent();
+    }
+
     public function test_seeding_respects_changed_grants_and_keeps_owner_access(): void
     {
         $owner = $this->person('owner');

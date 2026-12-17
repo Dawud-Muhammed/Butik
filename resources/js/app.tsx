@@ -284,13 +284,11 @@ function Footer() {
                     <Link href="/visit">{"Our branches"}</Link>
                     <Link href="/book">{"Book a measurement"}</Link>
                     <Link href="/orders">{"My orders"}</Link>
-                    {user ? (
+                    {user && (
                         <>
                             <Inbox />
                             <Logout />
                         </>
-                    ) : (
-                        <Link href="/staff/login">Staff access</Link>
                     )}
                     <Link href="/guides">Guides</Link>
                 </div>
