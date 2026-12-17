@@ -1,0 +1,29 @@
+FROM node:24-alpine AS frontend
+WORKDIR /src
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci --include=dev --no-audit --no-fund
+COPY . .
+RUN npm run build
+
+FROM alpine:3.23 AS php
+RUN apk add --no-cache ca-certificates nginx php84 php84-fpm php84-bcmath php84-ctype php84-curl \
+    php84-dom php84-exif php84-fileinfo php84-gd php84-iconv php84-intl php84-mbstring \
+    php84-opcache php84-openssl php84-pcntl php84-pdo_pgsql php84-phar php84-session \
+    php84-simplexml php84-sodium php84-tokenizer php84-xml php84-xmlreader php84-xmlwriter php84-zip
+WORKDIR /app
+
+FROM php AS backend
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY composer.json composer.lock ./
+RUN php84 /usr/local/bin/composer install --no-dev --prefer-dist --no-interaction --no-progress --no-scripts --no-autoloader
+COPY . .
+RUN mkdir -p bootstrap/cache storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs && \
+    php84 /usr/local/bin/composer dump-autoload --optimize --no-dev --no-scripts && \
+    MAIL_MAILER=array php84 artisan package:discover
+
+FROM php
+COPY --from=backend /app /app
+COPY --from=frontend /src/public/build /app/public/build
+RUN printf '%s\n' 'expose_php=0' 'display_errors=0' 'log_errors=1' 'memory_limit=256M' 'post_max_size=17M' 'upload_max_filesize=16M' 'opcache.enable=1' 'opcache.validate_timestamps=0' > /etc/php84/conf.d/99-demo.ini
+EXPOSE 80
+CMD ["/bin/sh", "deploy/start"]

@@ -135,7 +135,7 @@ final class Access
         if ($user->email_otp || ($user->kind === 'staff' && Settings::get()['require_staff_otp'])) {
             return true;
         }
-        if (app()->environment(['local', 'testing']) && Settings::demo() && config('identity.demo_skip_otp')) {
+        if (Settings::demo() && config('identity.demo_skip_otp')) {
             return false;
         }
 

@@ -6,6 +6,15 @@ use Illuminate\Support\Facades\DB;
 
 final class DiscoveryHealth
 {
+    private static function available(string $url): bool
+    {
+        if (app()->environment('demo') && str_starts_with($url, '/storage/')) {
+            return \Illuminate\Support\Facades\Storage::disk('public')->fileExists(substr($url, 9));
+        }
+
+        return is_file(public_path($url));
+    }
+
     public static function issues(Discovery $site): array
     {
         $issues = $seen = [];
@@ -31,7 +40,7 @@ final class DiscoveryHealth
                 $report($key, 'Correct the canonical domain.', '/desk/settings');
             }
             $photo = $page['edit']['image'] ?: $page['generated']['image'];
-            if (! $photo || ! isset($site->images[$photo]) || ! is_file(public_path($photo))) {
+            if (! $photo || ! isset($site->images[$photo]) || ! self::available($photo)) {
                 $report($key, 'Select an available social image.');
             }
             $facts = collect($seo['json']['@graph']);
@@ -49,7 +58,7 @@ final class DiscoveryHealth
                 if ($product->gallery->isEmpty() || $product->gallery->contains(fn ($m) => blank($m->alt))) {
                     $report($key, 'Write alternative text for each photograph.', $fix);
                 }
-                if ($product->gallery->contains(fn ($m) => ! is_file(public_path($m->url)))) {
+                if ($product->gallery->contains(fn ($m) => ! self::available($m->url))) {
                     $report($key, 'Replace the missing gallery file.', $fix);
                 }
                 if ($product->category === 'tailoring') {

@@ -27,7 +27,11 @@ class IdentitySeeder extends Seeder
             $this->call(BranchSeeder::class);
             $ids = DB::table('branches')->whereIn('code', ['BDR', 'ADD'])->orderByDesc('code')->pluck('id')->all();
             $roles = DB::table('roles')->whereNotNull('template')->pluck('id', 'template');
-            $password = Hash::make(config('identity.demo_password'));
+            $secret = config('identity.demo_password');
+            if (app()->environment('demo') && (! is_string($secret) || strlen(trim($secret)) < 20 || strlen($secret) > 72)) {
+                throw new \RuntimeException('A private hosted demo password is required.');
+            }
+            $password = Hash::make($secret);
             $demo = [
                 'owner' => ['Butik owner', 'owner', []],
                 'manager' => ['Sara Bekele', 'Branch manager', [0, 1]],

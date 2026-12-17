@@ -35,7 +35,7 @@ final class Settings
 
     public static function demo(): bool
     {
-        return app()->environment(['local', 'testing']) && (bool) config('identity.demo');
+        return app()->environment(['local', 'testing', 'demo']) && (bool) config('identity.demo');
     }
 
     public static function active(): bool

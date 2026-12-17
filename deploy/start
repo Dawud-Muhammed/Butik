@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+: "${DATABASE_URL:?Neon connection is missing}" "${APP_KEY:?Missing app key}"
+export APP_ENV=demo APP_DEBUG=false APP_NAME=Butik
+export APP_URL="${APP_URL:-https://${VERCEL_PROJECT_PRODUCTION_URL:-${VERCEL_URL:-localhost}}}"
+export LOG_CHANNEL=stderr LOG_LEVEL=warning DB_CONNECTION=pgsql DB_SSLMODE=require DB_TIME_ZONE=UTC
+export SESSION_DRIVER=database SESSION_ENCRYPT=true SESSION_SECURE_COOKIE=true CACHE_STORE=database
+export QUEUE_CONNECTION=sync MAIL_MAILER=array VIEW_COMPILED_PATH=/tmp/views
+export BUTIK_DEMO=true BUTIK_DEMO_SKIP_OTP=true
+mkdir -p /tmp/views
+chown nobody:nobody /tmp/views
+# Run schema changes on a direct connection. Never reseed an existing demo.
+DB_URL="${DATABASE_URL_UNPOOLED:-$DATABASE_URL}" php84 deploy/initialize.php
+export DB_URL="$DATABASE_URL"
+unset HOSTED_DEMO_PASSWORD
+php-fpm84 -y /app/deploy/php-fpm.conf
+exec nginx -c /app/deploy/nginx.conf -g 'daemon off;'
