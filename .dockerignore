@@ -5,6 +5,7 @@ bootstrap/cache/**
 !config/**
 !database/migrations/**
 !database/seeders/**
+!database/data/permissions.csv
 !database/factories/**
 !deploy/**
 !public/**
